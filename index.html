@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reel Idiots — Co-op Fishing</title>
+  <meta name="description" content="A goofy online co-op 3D fishing game for 2-4 players." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="hud" class="hidden">
+    <div id="topleft"><div id="wallet"></div><div id="island-name"></div><div id="room"></div></div>
+    <div id="players"></div>
+    <div id="crosshair"></div>
+    <div id="prompt"></div>
+    <div id="hint"></div>
+    <div id="power"><div></div></div>
+    <div id="bite">!</div>
+    <div id="reel"></div>
+    <div id="feed"></div>
+    <div id="bottomleft"><div id="storage"></div><div id="gearline"></div></div>
+    <div id="toast"></div>
+    <div id="catch"></div>
+    <div id="chat"><input id="chatin" maxlength="120" placeholder="Say something to your crew... (Enter)" autocomplete="off" /></div>
+    <div id="lockmsg"><div>🎣 Click to fish<small>WASD move · Mouse look · Space jump · Shift run</small></div></div>
+  </div>
+
+  <div id="panel" class="hidden"><div id="panel-inner"></div></div>
+  <div id="fader"></div>
+  <div id="fatal"><div><h2>Uh oh!</h2><p id="fatal-msg"></p><button onclick="location.reload()">Back to the lobby</button></div></div>
+
+  <div id="lobby">
+    <div class="lcard">
+      <h1>🎣 Reel Idiots</h1>
+      <p class="tag">The co-op fishing game for 2–4 absolute idiots.</p>
+      <label>Your name <input id="lname" maxlength="14" placeholder="Captain Noodle" /></label>
+      <div class="colors" id="lcolors"></div>
+      <div class="lbtns">
+        <button id="lhost" class="buy">Host online game</button>
+        <div class="joinrow"><input id="lcode" maxlength="5" placeholder="CODE" /><button id="ljoin">Join</button></div>
+        <button id="lsolo">Play solo (offline)</button>
+      </div>
+      <div id="lstatus"></div>
+      <div class="howto">
+        <b>How to play:</b> Hold click to charge a cast, wait for the bobber to dunk, then CLICK to hook.
+        Hold click to reel, let go when the fish thrashes, and hold A/D against its pull.
+        Sell fish to the <b>pelican & seagull</b>, buy better gear, keep <b>Shiny/Golden</b> fish as pets,
+        and save up as a team to unlock new islands. The wallet is shared — the gear isn't!
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
