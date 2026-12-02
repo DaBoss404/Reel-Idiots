@@ -824,11 +824,7 @@ export class Game {
     const before = this.swimT || 0;
     this.swimT = before + dt;
     const t = this.swimT, sp = this.islandMythic();
-    const crossed = (x) => before < x && t >= x;
-    if (crossed(8)) this.ui.toast('🌊 Something huge is moving under the water...');
-    if (crossed(18)) { this.ui.toast(`⚠️ The ${sp.name} is circling you! GET OUT OF THE WATER!`); sfx.honk(); }
-    if (t > 18 && Math.floor(t * 1.5) !== Math.floor(before * 1.5)) sfx.thud(); // heartbeat
-    this.ui.danger(t > 8 ? Math.min(1, (t - 8) / 22) : null, sp, Math.max(0, 30 - t));
+    // No warnings: the only clue is the giant shadow quietly circling closer
     // giant shadow circles in closer and closer
     if (t > 8) {
       if (!this.hunter) {
