@@ -333,59 +333,35 @@ export function textSign(lines, w = 3, h = 1.2, bg = '#7a4a24', fg = '#fff6d6') 
 }
 
 // ------------------------------ NPC birds ------------------------------
+// Box that narrows toward its +Z end (for a long, tapered bill)
+function taperedBox(w, h, len, tip) {
+  const geo = new THREE.BoxGeometry(w, h, len, 1, 1, 6);
+  geo.translate(0, 0, len / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const k = 1 - (1 - tip) * (p.getZ(i) / len); p.setX(i, p.getX(i) * k); }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function buildPelican() {
   const g = new THREE.Group();
-  const white = toon('#f7f4ec'), cream = toon('#efe3c4'), grey = toon('#b9b3a6'), dark = toon('#3a3a40');
-  const orange = toon('#ff9a2f'), beakCol = toon('#ffb347'), pouchCol = toon('#ffcf8a', { transparent: true, opacity: 0.92 });
-  // body + belly
-  g.add(mesh(SPH, white, [0, 0.72, -0.05], [0.42, 0.46, 0.5], [0.25, 0, 0]));
-  g.add(mesh(SPH, cream, [0, 0.62, 0.12], [0.34, 0.36, 0.36], [0.25, 0, 0]));
-  // tail fan
-  for (let i = -1; i <= 1; i++) g.add(mesh(SPH_LO, grey, [i * 0.1, 0.62, -0.55], [0.07, 0.04, 0.22], [-0.4, i * 0.3, 0]));
-  // wings with dark flight feathers
+  const white = toon('#f4f1ea'), orange = toon('#ff9a2f');
+  g.add(mesh(SPH, white, [0, 0.7, 0], [0.42, 0.5, 0.38]));
+  g.add(mesh(SPH, white, [0, 1.35, 0.05], [0.22, 0.24, 0.22]));
+  // Big pelican bill: starts inside the head so it's attached, wide at the base, long and tapered
+  const beak = new THREE.Group(); beak.position.set(0, 1.33, 0.1);
+  beak.add(mesh(taperedBox(0.22, 0.08, 1.05, 0.4), orange, [0, 0, 0]));          // upper bill
+  beak.add(mesh(SPH_LO, toon('#e2602a'), [0, -0.02, 1.05], [0.06, 0.05, 0.07])); // hooked tip
+  beak.add(mesh(taperedBox(0.2, 0.04, 1.0, 0.4), orange, [0, -0.06, 0]));      // lower jaw edge
+  beak.add(mesh(SPH, toon('#ffc27a'), [0, -0.18, 0.38], [0.13, 0.19, 0.56]));    // big throat pouch
+  g.add(beak);
+  g.userData.head = beak;
   for (const s of [1, -1]) {
-    const w = new THREE.Group(); w.position.set(0.38 * s, 0.82, -0.05); w.rotation.z = 0.15 * s;
-    w.add(mesh(SPH, grey, [0, 0, 0], [0.1, 0.3, 0.42], [0.3, 0, 0]));
-    for (let k = 0; k < 4; k++) w.add(mesh(SPH_LO, dark, [0.02 * s, -0.12 - k * 0.03, -0.3 - k * 0.07], [0.05, 0.05, 0.16], [0.5, 0, 0]));
-    w.add(mesh(SPH_LO, white, [0.03 * s, 0.14, 0.12], [0.08, 0.12, 0.16]));
-    g.add(w);
-    // legs + webbed feet
-    g.add(mesh(CYL, orange, [0.14 * s, 0.17, 0.02], [0.035, 0.34, 0.035]));
-    const foot = mesh(new THREE.ConeGeometry(1, 1, 3), orange, [0.14 * s, 0.02, 0.12], [0.11, 0.03, 0.14], [Math.PI / 2, 0, 0]);
-    foot.scale.set(0.11, 0.18, 0.03); g.add(foot);
+    g.add(mesh(SPH_LO, toon('#ffffff'), [0.13 * s, 1.43, 0.15], [0.06, 0.06, 0.06]));
+    g.add(mesh(SPH_LO, toon('#111'), [0.15 * s, 1.43, 0.19], [0.03, 0.03, 0.03]));
+    g.add(mesh(SPH, toon('#d9d4c8'), [0.4 * s, 0.75, -0.05], [0.12, 0.38, 0.28], [0, 0, 0.2 * s]));
+    g.add(mesh(CYL, orange, [0.15 * s, 0.15, 0], [0.04, 0.35, 0.04]));
   }
-  // S-shaped neck
-  const neck = [[0, 1.05, 0.12, 0.15], [0, 1.2, 0.2, 0.13], [0, 1.33, 0.18, 0.12], [0, 1.45, 0.12, 0.12]];
-  for (const [x, y, z, r] of neck) g.add(mesh(SPH_LO, white, [x, y, z], [r, r * 1.1, r]));
-  // head group (animated)
-  const head = new THREE.Group(); head.position.set(0, 1.56, 0.12);
-  head.add(mesh(SPH, white, [0, 0, 0], [0.17, 0.16, 0.19]));
-  head.add(mesh(SPH_LO, toon('#fff2a8'), [0, 0.1, -0.06], [0.12, 0.08, 0.12])); // pale yellow crown
-  for (let i = 0; i < 3; i++) head.add(mesh(CONE, toon('#ffe27a'), [0, 0.17, -0.1 - i * 0.05], [0.025, 0.12, 0.025], [-0.8 - i * 0.2, 0, 0])); // crest tuft
-  for (const s of [1, -1]) {
-    head.add(mesh(SPH_LO, toon('#ffd23f'), [0.12 * s, 0.04, 0.07], [0.05, 0.05, 0.035]));
-    head.add(mesh(SPH_LO, toon('#111'), [0.14 * s, 0.04, 0.09], [0.028, 0.028, 0.02]));
-    head.add(mesh(SPH_LO, toon('#fff'), [0.15 * s, 0.055, 0.1], [0.01, 0.01, 0.008]));
-    head.add(mesh(BOX, toon('#555'), [0.12 * s, 0.1, 0.08], [0.07, 0.015, 0.02], [0, 0, -0.3 * s])); // grumpy brow
-  }
-  // long beak: upper mandible, hooked red tip, lower jaw and stretchy pouch
-  const upper = mesh(BOX, beakCol, [0, -0.02, 0.48], [0.1, 0.05, 0.66]);
-  head.add(upper);
-  head.add(mesh(BOX, toon('#ff7a3a'), [0, 0.005, 0.48], [0.03, 0.02, 0.6])); // ridge
-  head.add(mesh(SPH_LO, toon('#e23a3a'), [0, -0.04, 0.82], [0.04, 0.04, 0.05])); // hook
-  head.add(mesh(BOX, orange, [0, -0.07, 0.46], [0.09, 0.025, 0.6]));
-  const pouch = mesh(SPH, pouchCol, [0, -0.17, 0.4], [0.09, 0.13, 0.3]);
-  head.add(pouch);
-  // a fish tail sticking out of the pouch, obviously
-  head.add(mesh(CONE, toon('#7fb8e6'), [0.06, -0.08, 0.66], [0.05, 0.1, 0.015], [0, 0.3, -0.9]));
-  g.add(head);
-  // captain's hat, because he runs the market
-  head.add(mesh(CYL, toon('#1f3a6b'), [0, 0.17, -0.01], [0.13, 0.06, 0.13]));
-  head.add(mesh(CYL, toon('#ffffff'), [0, 0.22, -0.01], [0.16, 0.04, 0.16]));
-  head.add(mesh(BOX, toon('#111'), [0, 0.15, 0.12], [0.2, 0.02, 0.08]));
-  g.userData.head = head;
-  g.userData.pouch = pouch;
-  g.scale.setScalar(1.15);
   return g;
 }
 
