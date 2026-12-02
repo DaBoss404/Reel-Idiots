@@ -96,7 +96,8 @@ function makeWaterMaterial(def) {
         vec3 col = mix(uShallow, uDeep, k);
         float s = sin(vW.x*0.9+uTime*1.8)*sin(vW.z*0.8-uTime*1.5) + 0.5*sin((vW.x+vW.z)*0.35+uTime);
         col += smoothstep(1.05, 1.45, s)*0.22;
-        gl_FragColor = vec4(col, mix(0.36, 0.85, k));
+        col *= 0.72; // dark water: you only see fish shadows
+        gl_FragColor = vec4(col, 0.97);
         #include <fog_fragment>
       }`,
   });

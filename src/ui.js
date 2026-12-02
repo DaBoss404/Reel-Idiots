@@ -79,7 +79,7 @@ export class UI {
       fly: '',
       water: 'Waiting for a bite... watch the bobber! (Click to reel in)',
       bite: '<b class="big">CLICK NOW!</b>',
-      reel: '<b>Hold Left Click</b> to reel · <b>Release</b> when the fish thrashes · Hold <b>A / D</b> against the fish',
+      reel: 'Beat each challenge to reel the fish closer · Mess up and you lose a try ❤️',
     };
     const h = this.g.pendingCatch ? '' : (map[s] ?? '');
     const el = $('hint');
@@ -90,6 +90,19 @@ export class UI {
     if (p == null) { el.style.display = 'none'; return; }
     el.style.display = 'block';
     el.firstElementChild.style.width = (p * 100).toFixed(0) + '%';
+  }
+  danger(level, sp, secs) {
+    const el = $('danger');
+    if (level == null) { el.style.display = 'none'; $('hud').style.boxShadow = ''; return; }
+    el.style.display = 'block';
+    el.innerHTML = `🦈 ${esc(sp.name)} is coming! <b>${Math.ceil(secs)}s</b> — get out of the water!<div class="dbar"><div style="width:${(level * 100).toFixed(0)}%"></div></div>`;
+    $('hud').style.boxShadow = `inset 0 0 ${40 + level * 160}px rgba(200,0,0,${0.2 + level * 0.6})`;
+  }
+  chomp(sp) {
+    const el = $('chomp');
+    el.querySelector('small').textContent = `You were eaten by the ${sp.name}!`;
+    el.classList.add('show');
+    setTimeout(() => { el.classList.remove('show'); $('hud').style.boxShadow = ''; }, 2200);
   }
   bite(on) { $('bite').classList.toggle('show', on); }
   petPop(n) {
@@ -104,15 +117,17 @@ export class UI {
     if (!c) { el.style.display = 'none'; return; }
     el.style.display = 'block';
     const name = c.disguise ? `??? (looks like a ${esc(c.disguise.name)})` : esc(sp.name);
-    const tcol = c.T > 0.8 ? '#ff4a4a' : c.T > 0.55 ? '#ffc94a' : '#5cff8a';
-    const arrow = c.dir > 0 ? 'Fish pulling ➡ hold <b>A</b>' : '⬅ Fish pulling · hold <b>D</b>';
+    const r = RARITIES[sp.rarity];
+    const hearts = '❤️'.repeat(c.lives) + '🖤'.repeat(Math.max(0, c.maxLives - c.lives));
+    const pips = Array.from({ length: c.stages }, (_, i) => `<span class="${i < c.stage ? 'done' : i === c.stage ? 'cur' : ''}"></span>`).join('');
+    let body;
+    if (c.ch) body = `<div class="ch-title">${c.ch.title}</div>${c.ch.html()}`;
+    else body = `<div class="ch-msg ${c.msg.startsWith('The fish') ? 'bad' : ''}">${esc(c.msg)}</div>`;
+    el.className = c.shake > 0 ? 'shake' : '';
     el.innerHTML = `
-      <div class="reel-name">${name} ${c.phase === 'thrash' ? '<span class="thrash">THRASHING!</span>' : ''}</div>
-      <div class="bar"><div class="fill" style="width:${(c.T * 100).toFixed(1)}%;background:${tcol}"></div><div class="danger"></div><span>TENSION</span></div>
-      <div class="bar small"><div class="fill" style="width:${Math.max(0, 100 * (1 - c.D / c.maxD)).toFixed(1)}%;background:#4fb3ff"></div><span>${c.D.toFixed(1)} m</span></div>
-      <div class="bar small"><div class="fill" style="width:${Math.max(0, (100 * c.S) / c.S0).toFixed(1)}%;background:#c86bff"></div><span>FISH STAMINA</span></div>
-      <div class="dir ${c.counter ? 'good' : ''}">${arrow}${c.counter ? ' ✓' : ''}</div>
-      ${c.slack > 0.6 ? '<div class="warn">Line is slack! Reel!</div>' : ''}`;
+      <div class="reel-top"><div class="reel-name">${name} <span class="rtag" style="background:${c.disguise ? '#ccc' : r.color}">${c.disguise ? '???' : r.name}</span></div><div class="lives" title="Tries left">${hearts}</div></div>
+      <div class="pips">${pips}<small>${c.D.toFixed(1)} m</small></div>
+      <div class="ch">${body}</div>`;
   }
 
   catchCard(f, sp, disguise) {
@@ -243,6 +258,13 @@ export class UI {
         h += `<div class="card ${here ? 'cur' : ''}"><div class="cname">${un ? '' : '🔒 '}${esc(isl.name)}</div><div class="cd">${esc(isl.blurb)}</div><div class="cst">${species} species</div>${btn}</div>`;
       }
       h += '</div>';
+    } else if (type === 'cheats') {
+      h += head('😎 Secret Cheat Menu', 'Shhh... you typed 2012. Money cheats go into the team wallet.') + wallet;
+      const btn = (act, label, cls = 'buy') => `<button data-act="cheat" data-v="${act}" class="${cls}">${label}</button>`;
+      h += `<h3>Money</h3><div class="cheatrow">${btn('m1k', '+$1,000')}${btn('m10k', '+$10,000')}${btn('m1m', '+$1,000,000')}</div>`;
+      h += `<h3>Gear</h3><div class="cheatrow">${btn('lures', 'All Lucky Lures')}${btn('bait', 'All Bait')}${btn('gear', 'Unlock ALL gear (best equipped)')}</div>`;
+      h += `<h3>World</h3><div class="cheatrow">${btn('islands', 'Unlock all islands')}${btn('goldtank', 'Fill tank with Golden fish')}</div>`;
+      h += `<h3>Next catch</h3><div class="cheatrow">${btn('mythic', `Next bite is the ${esc(g.islandMythic().name)}`)}${btn('shiny', 'Next catch is Shiny')}${btn('golden', 'Next catch is Golden')}</div>`;
     } else if (type === 'tank') {
       const inc = g.profile.pets.reduce((t, f) => t + petIncome(f), 0);
       h += head('🐠 Your Fish Tank', `${g.profile.pets.length}/${g.petMax()} fish · earning <b>${fmtMoney(inc)}</b> every ${PET_INCOME_INTERVAL}s for the team${g.has('petbowl') ? '' : ' · buy the <b>Giant Fish Tank</b> at the shop for 10 slots'}`) + wallet;
@@ -311,6 +333,7 @@ export class UI {
     const g = this.g, v = b.dataset.v;
     switch (b.dataset.act) {
       case 'close': this.closeAll(); break;
+      case 'cheat': g.cheat(v); break;
       case 'tab': this.shopTab = v; this.render('shop'); break;
       case 'buy': g.buy(v); break;
       case 'equip': g.equip(v); break;

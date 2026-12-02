@@ -13,8 +13,7 @@ A goofy online **co-op 3D first-person fishing game** for 2–4 players, playabl
 | WASD / mouse | Move / look (click the screen to grab the mouse) |
 | Hold **Left Click**, release | Charge & cast |
 | **Click** when the bobber dunks | Hook the fish |
-| Hold **Left Click** | Reel in (let go when the fish is *thrashing*!) |
-| **A / D** while reeling | Pull against the fish's direction for less tension |
+| Reeling | Beat a series of random mini-challenges (timing, combos, mashing, rings, zones, darting) to pull the fish closer |
 | **E** | Talk to the shop crab / birds / ferry · keep a catch |
 | **Q** / **G** | Release a catch / put it in your Fish Tank |
 | **I** / **J** / **Tab** | Bag / team Fishdex / leaderboard |
@@ -24,10 +23,13 @@ A goofy online **co-op 3D first-person fishing game** for 2–4 players, playabl
 
 ## Features
 
-- **Real fishing mechanic** – charge-cast, bite reaction window, then a tension/stamina reeling fight where big fish thrash, pull line, and need tiring out.
+- **Challenge-based reeling** – every stage of a fight is a random mini-challenge. Clear it and the fish comes closer; mess up and you lose a try. Bigger fish need more stages, give fewer tries and are harder. Better rods give more tries, better reels give more time.
+- **Dark water** – you only see the shadows of the fish swimming below.
+- **Mythic fish** – one per island (MEGALODON, Frost Wyrm, The Kraken, Abyssal Leviathan): enormous, worth a fortune and the hardest fish in the game.
+- **Don't swim out too far** – you can jump into the deep ocean, but stay in for 30 seconds and the island's mythic eats you. You respawn with no fish, and the team wallet is emptied.
 - **Shared team wallet, personal gear** – all money goes into one pot, but every rod, reel, bait, lure, storage upgrade and gadget you buy is *only for you*.
 - **Sell to birds** – Pelican Pete pays extra for big fish (10 kg+), Gary the Gull pays more for small fish and *loves junk*.
-- **44 funny species** across 4 islands, including **The Chonk**, the **Mimic Octopus** (it disguises itself as other fish in the water *and* on your line), Pufferfish, MEGA CHONK and more.
+- **48 funny species** across 4 islands, including **The Chonk**, the **Mimic Octopus** (it disguises itself as other fish in the water *and* on your line), Pufferfish, MEGA CHONK and more.
 - **Shiny (x5) and Golden (x15) variants** of every fish.
 - **Fish Tanks** on every island – put any fish in your tank and it earns the team money over time. Everyone's tank fish swim together.
 - **Progress together** – save up as a team to unlock Frosty Lake, Rocky Coast and the Deep Ocean Rig via the ferry.

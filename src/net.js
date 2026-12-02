@@ -250,13 +250,26 @@ class HostWorld {
         const vname = VARIANTS[m.variant].name;
         const rc = RARITIES[sp.rarity];
         if (isNew) this.feed(`📖 New species discovered by ${p.name}: ${sp.name}!`, '#ffe27a');
-        if (sp.rarity === 'legendary' || sp.rarity === 'epic' || m.variant !== 'normal' || isNew)
+        if (sp.rarity === 'mythic' || sp.rarity === 'legendary' || sp.rarity === 'epic' || m.variant !== 'normal' || isNew)
           this.feed(`${p.name} caught a ${fmtKg(m.kg)} ${vname ? vname + ' ' : ''}${sp.name}!`, m.variant === 'golden' ? '#ffd23f' : rc.color);
         break;
       }
       case 'chat': {
         const text = String(m.text || '').slice(0, 120);
         if (text) this.net.broadcast({ t: 'chat', name: p.name, color: p.color, text });
+        break;
+      }
+      case 'eaten': {
+        const sp = FISH_BY_ID[m.sp];
+        const lost = this.w.money;
+        this.w.money = 0;
+        this.dirty = true;
+        this.feed(`🦈 ${p.name} swam out too far and got EATEN by the ${sp ? sp.name : 'something'}! The team lost ${fmtMoney(lost)}${m.fish ? ` and ${p.name} lost ${m.fish} fish` : ''}.`, '#ff6b6b');
+        break;
+      }
+      case 'cheatIslands': {
+        for (const isl of ISLANDS) if (!this.w.unlocked.includes(isl.id)) this.w.unlocked.push(isl.id);
+        this.dirty = true;
         break;
       }
       case 'showoff': {
@@ -300,7 +313,7 @@ class HostWorld {
     const pt = at || this.waterPoint(islId);
     if (!pt) return null;
     const f = { id: this.nextId++, isl: islId, sp: sp.id, x: pt[0], z: pt[1], a: Math.random() * 6.28, tx: pt[0], tz: pt[1], st: 'w', tm: 0, tgt: null,
-      spd: sp.rarity === 'junk' ? 0.35 : sp.shape === 'chonk' ? 0.9 : 1.3 };
+      spd: sp.rarity === 'junk' ? 0.35 : sp.mythic ? 0.8 : sp.shape === 'chonk' ? 0.9 : 1.3 };
     this.fish.push(f);
     return f;
   }

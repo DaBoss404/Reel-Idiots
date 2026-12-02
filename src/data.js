@@ -3,18 +3,19 @@
 // ---------------------------------------------------------------------------
 
 export const RARITIES = {
-  junk:      { name: 'Junk',      color: '#9e8f73', rank: 0, spawn: 7 },
-  common:    { name: 'Common',    color: '#e0e6ea', rank: 1, spawn: 58 },
-  uncommon:  { name: 'Uncommon',  color: '#6ee07a', rank: 2, spawn: 24 },
-  rare:      { name: 'Rare',      color: '#4fb3ff', rank: 3, spawn: 9 },
-  epic:      { name: 'Epic',      color: '#c86bff', rank: 4, spawn: 3.5 },
-  legendary: { name: 'Legendary', color: '#ffb23f', rank: 5, spawn: 1.6 },
+  junk:      { name: 'Junk',      color: '#9e8f73', rank: 0, spawn: 7,   pay: 1 },
+  common:    { name: 'Common',    color: '#e0e6ea', rank: 1, spawn: 58,  pay: 1 },
+  uncommon:  { name: 'Uncommon',  color: '#6ee07a', rank: 2, spawn: 24,  pay: 1.4 },
+  rare:      { name: 'Rare',      color: '#4fb3ff', rank: 3, spawn: 9,   pay: 2 },
+  epic:      { name: 'Epic',      color: '#c86bff', rank: 4, spawn: 3.5, pay: 3 },
+  legendary: { name: 'Legendary', color: '#ffb23f', rank: 5, spawn: 1.6, pay: 4.5 },
+  mythic:    { name: 'MYTHIC',    color: '#ff3b5c', rank: 6, spawn: 0.5, pay: 7 },
 };
 
 export const VARIANTS = {
   normal: { name: '',       mult: 1 },
-  shiny:  { name: 'Shiny',  mult: 5 },
-  golden: { name: 'Golden', mult: 15 },
+  shiny:  { name: 'Shiny',  mult: 8 },
+  golden: { name: 'Golden', mult: 25 },
 };
 
 // shape: fish | puffer | chonk | octopus | eel | boot | crab | shark | angler | squid | disc | rock | toaster
@@ -49,6 +50,10 @@ export const FISH = [
   { id: 'pancake_ray', name: 'Pancake Ray', island: 'starter', rarity: 'rare', kg: [4, 25], value: 230, strength: 0.95, size: 1.4,
     shape: 'ray', colors: ['#c9a06b', '#f2e2c4', '#8a6a3f'], desc: 'Flat as a pancake. Twice as syrupy. Serve with butter.' },
 
+  { id: 'megalodon', name: 'MEGALODON', island: 'starter', rarity: 'mythic', kg: [20000, 60000], value: 9000, strength: 5.2, size: 11,
+    shape: 'shark', colors: ['#5f7385', '#e3e9ee', '#3d4d5c'], extras: ['jaws'], mythic: true,
+    desc: 'Extinct? Apparently not. Eats swimmers who stay in the deep water too long.' },
+
   // ---------------- Frosty Lake ----------------
   { id: 'brrrout', name: 'Brrrout', island: 'frost', rarity: 'common', kg: [0.5, 3], value: 26, strength: 0.4, size: 0.6,
     shape: 'fish', colors: ['#9fb7c9', '#f0f6fa', '#d46a8a'], extras: ['scarf'], desc: 'Wears a tiny scarf. Still freezing.' },
@@ -71,6 +76,10 @@ export const FISH = [
     shape: 'jelly', colors: ['#9fe3ff', '#e8f9ff', '#5ac8f0'], desc: 'Accidentally invented the slushie.' },
   { id: 'narwhal_jr', name: 'Narwhal Jr.', island: 'frost', rarity: 'rare', kg: [20, 60], value: 680, strength: 1.4, size: 2.0,
     shape: 'fish', colors: ['#c4ccd6', '#f2f5f8', '#8a96a3'], extras: ['sword'], desc: 'The unicorn of the sea. Smaller than advertised.' },
+
+  { id: 'frost_wyrm', name: 'FROST WYRM', island: 'frost', rarity: 'mythic', kg: [15000, 45000], value: 14000, strength: 5.6, size: 13,
+    shape: 'eel', colors: ['#bfe8ff', '#ffffff', '#5aa8e0'], extras: ['bigmouth'], mythic: true,
+    desc: 'An ice-breathing sea serpent. The lake is not frozen. It is AFRAID.' },
 
   // ---------------- Rocky Coast ----------------
   { id: 'pebblefish', name: 'Pebblefish', island: 'rocky', rarity: 'common', kg: [1, 4], value: 45, strength: 0.5, size: 0.5,
@@ -95,6 +104,10 @@ export const FISH = [
   { id: 'swordfish_steve', name: 'Swordfish Steve', island: 'rocky', rarity: 'rare', kg: [15, 60], value: 820, strength: 1.7, size: 2.2,
     shape: 'fish', colors: ['#4a6fa5', '#dce6f2', '#2e4a73'], extras: ['sword'], desc: 'Fences professionally. Has a podcast about it.' },
 
+  { id: 'kraken', name: 'THE KRAKEN', island: 'rocky', rarity: 'mythic', kg: [30000, 80000], value: 22000, strength: 6.0, size: 12,
+    shape: 'octopus', colors: ['#8a2a3a', '#e07a8a', '#5a1020'], mythic: true,
+    desc: 'Released. Unfortunately. Has strong opinions about ships.' },
+
   // ---------------- Deep Ocean ----------------
   { id: 'lamp_larry', name: 'Lamp Larry', island: 'deep', rarity: 'common', kg: [3, 10], value: 210, strength: 0.9, size: 0.8,
     shape: 'angler', colors: ['#3d3a5c', '#5f5a8a', '#2a2840'], desc: 'Leaves the light on for you.' },
@@ -118,6 +131,9 @@ export const FISH = [
     shape: 'fish', colors: ['#1f2f4a', '#6f86a8', '#0f1a2e'], extras: ['sword'], desc: 'Fences in total darkness. Has never lost. Has never seen.' },
   { id: 'mega_chonk', name: 'MEGA CHONK', island: 'deep', rarity: 'legendary', kg: [500, 2000], value: 42000, strength: 3.9, size: 6.5,
     shape: 'chonk', colors: ['#4a6b8a', '#c9d9e6', '#2e4a63'], extras: ['crown'], desc: 'The final boss of snacking. Legends say it ate a submarine.' },
+  { id: 'leviathan', name: 'ABYSSAL LEVIATHAN', island: 'deep', rarity: 'mythic', kg: [80000, 200000], value: 45000, strength: 6.6, size: 16,
+    shape: 'angler', colors: ['#1a1030', '#4a2a7a', '#0a0518'], mythic: true,
+    desc: 'The thing the MEGA CHONK has nightmares about. Its lure is the size of a car.' },
 ];
 
 export const FISH_BY_ID = Object.fromEntries(FISH.map((f) => [f.id, f]));
@@ -204,7 +220,7 @@ for (const [cat, c] of Object.entries(GEAR)) for (const it of c.items) GEAR_BY_I
 
 export function fishValue(sp, kg, variant) {
   const mid = (sp.kg[0] + sp.kg[1]) / 2;
-  return Math.max(1, Math.round(sp.value * Math.pow(kg / mid, 0.7) * VARIANTS[variant].mult));
+  return Math.max(1, Math.round(sp.value * Math.pow(kg / mid, 0.7) * RARITIES[sp.rarity].pay * VARIANTS[variant].mult));
 }
 
 export function fishLength(sp, kg) {
@@ -214,7 +230,9 @@ export function fishLength(sp, kg) {
 
 export const PET_INCOME_INTERVAL = 10; // seconds
 export function petIncome(pet) {
-  return Math.min(150, Math.max(1, Math.round(pet.value * 0.03)));
+  const rank = RARITIES[FISH_BY_ID[pet.sp]?.rarity]?.rank ?? 1;
+  const vmult = pet.variant === 'golden' ? 3 : pet.variant === 'shiny' ? 2 : 1; // shinies earn extra in the tank
+  return Math.min(5000, Math.max(1, Math.round(pet.value * 0.02 * (1 + rank * 0.15) * vmult)));
 }
 
 // Birds that buy fish

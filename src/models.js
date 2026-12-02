@@ -181,9 +181,17 @@ export function buildFish(sp, variant = 'normal') {
       g.add(mesh(SPH, belly, [0.05, -0.05, 0], [0.48, 0.1, 0.12]));
       g.add(mesh(CONE, fin, [0, 0.2, 0], [0.08, 0.22, 0.02], [0, 0, -0.3]));
       g.add(mesh(CONE, fin, [-0.6, 0.04, 0], [0.08, 0.25, 0.02], [0, 0, Math.PI / 2 + 0.3]));
-      g.add(mesh(CYL, body, [0.52, 0.02, 0], [0.05, 0.42, 0.05], [Math.PI / 2, 0, 0])); // nail head bar
-      g.add(mesh(CONE, fin, [0.66, 0.02, 0], [0.04, 0.2, 0.04], [0, 0, -Math.PI / 2])); // the nail!
-      eye(g, 0.54, 0.05, 0.2, 0.04, true); eye(g, 0.54, 0.05, -0.2, 0.04, true);
+      if (ex.includes('jaws')) {
+        g.add(mesh(SPH, body, [0.45, 0.04, 0], [0.18, 0.12, 0.13]));
+        g.add(mesh(SPH, toon('#5a1a1a'), [0.52, -0.06, 0], [0.12, 0.06, 0.1])); // open mouth
+        for (let i = 0; i < 9; i++) { const a = -1.1 + i * 0.275; g.add(mesh(CONE, toon('#ffffff'), [0.52 + Math.cos(a) * 0.04, -0.02, Math.sin(a) * 0.09], [0.012, 0.04, 0.012], [Math.PI, 0, 0])); g.add(mesh(CONE, toon('#ffffff'), [0.52 + Math.cos(a) * 0.04, -0.1, Math.sin(a) * 0.09], [0.012, 0.04, 0.012])); }
+        for (const s of [1, -1]) g.add(mesh(CONE, fin, [0.1, -0.1, 0.16 * s], [0.06, 0.25, 0.02], [s * 1.2, 0, 0.4]));
+        eye(g, 0.5, 0.08, 0.11, 0.03, true); eye(g, 0.5, 0.08, -0.11, 0.03, true);
+      } else {
+        g.add(mesh(CYL, body, [0.52, 0.02, 0], [0.05, 0.42, 0.05], [Math.PI / 2, 0, 0])); // nail head bar
+        g.add(mesh(CONE, fin, [0.66, 0.02, 0], [0.04, 0.2, 0.04], [0, 0, -Math.PI / 2])); // the nail!
+        eye(g, 0.54, 0.05, 0.2, 0.04, true); eye(g, 0.54, 0.05, -0.2, 0.04, true);
+      }
       break;
     }
     case 'angler': {

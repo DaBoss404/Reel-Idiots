@@ -5,10 +5,12 @@ import { World } from './world.js';
 import { buildFish, animateFish, buildPlayer, nameTag, toon, mesh, SPH, CYL } from './models.js';
 import { sfx, initAudio } from './audio.js';
 import { UI } from './ui.js';
+import { makeChallenge } from './reel.js';
 
 const PROFILE_KEY = 'reelidiots_profile_v1';
 const EYE = 1.6;
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const $ = (id) => document.getElementById(id);
 
 export function loadProfile() {
@@ -219,6 +221,7 @@ export class Game {
       this.keys[k] = true;
       initAudio();
       if (e.repeat) return;
+      if (this.cast.s === 'reel') { if (k === ' ') e.preventDefault(); this.reelInput('key', k); return; }
       if (this.pendingCatch) {
         if (k === 'e') return this.resolveCatch('keep');
         if (k === 'q') return this.resolveCatch('release');
@@ -230,6 +233,10 @@ export class Game {
       else if (k === 'f') this.showOff();
       else if (k === 't' || k === 'enter') { e.preventDefault(); this.ui.openChat(); }
       else if (k === 'escape') this.ui.closeAll();
+      if (/^[0-9]$/.test(k)) {
+        this.codeBuf = ((this.codeBuf || '') + k).slice(-4);
+        if (this.codeBuf === '2012') { this.codeBuf = ''; sfx.legendary(); this.ui.open('cheats'); }
+      }
     });
     window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
     window.addEventListener('blur', () => { this.keys = {}; this.mouseDown = false; });
@@ -310,6 +317,8 @@ export class Game {
       this.ui.toast('Reeled in.');
     } else if (s === 'bite') {
       this.hook();
+    } else if (s === 'reel') {
+      this.reelInput('click');
     }
   }
   onRelease() {
@@ -347,6 +356,7 @@ export class Game {
 
   hook() {
     const c = this.cast;
+    if (this.cheatMythic) { this.cheatMythic = false; c.sp = this.islandMythic().id; }
     const sp = FISH_BY_ID[c.sp];
     this.net.toHost({ t: 'hooked', fid: c.fid });
     this.ui.bite(false);
@@ -355,78 +365,108 @@ export class Game {
     let variant = 'normal';
     if (r < (1 / 170) * (1 + luck)) variant = 'golden';
     else if (r < (1 / 170 + 1 / 40) * (1 + luck)) variant = 'shiny';
+    if (this.cheatVariant) { variant = this.cheatVariant; this.cheatVariant = null; }
     const kg = sp.kg[0] + (sp.kg[1] - sp.kg[0]) * Math.pow(Math.random(), 2.2 / (1 + luck * 0.4));
     const kgFrac = (kg - sp.kg[0]) / (sp.kg[1] - sp.kg[0]);
     const D = Math.hypot(c.end.x - this.pos.x, c.end.z - this.pos.z);
-    const S0 = 4 + sp.strength * 7;
+    const rod = this.gear('rod'), reel = this.gear('reel');
+    // Bigger / stronger fish: more stages, fewer tries, harder challenges. Better rods & reels help.
+    const stages = Math.max(3, Math.min(10, 2 + Math.round(sp.strength * 1.3)));
+    const lives = Math.max(1, Math.min(5, Math.round(4 - sp.strength * 0.6 + (rod.power - 1) * 0.5) - (sp.mythic ? 1 : 0)));
+    const diff = Math.min(1, sp.strength / (rod.power * 1.6) + (sp.mythic ? 0.2 : 0) + kgFrac * 0.08);
+    const tm = 0.85 + reel.speed * 0.15;
     let disguise = null;
-    if (sp.mimic) { const pool = FISH.filter((f) => !f.mimic && f.rarity !== 'junk' && f.shape !== 'chonk'); disguise = pool[Math.floor(Math.random() * pool.length)]; }
+    if (sp.mimic) { const pool = FISH.filter((f) => !f.mimic && f.rarity !== 'junk' && f.shape !== 'chonk' && !f.mythic); disguise = pool[Math.floor(Math.random() * pool.length)]; }
     this.cast = {
       s: 'reel', sp: c.sp, fid: c.fid, end: c.end.clone(), kg, kgFrac, variant, disguise,
-      D, D0: D, maxD: this.gear('rod').cast + 10, T: 0.15, S: S0, S0, dir: Math.random() < 0.5 ? 1 : -1, dirT: rand(1, 2.5),
-      phase: 'calm', phaseT: rand(1, 2), slack: 0, lat: 0, t: 0,
+      D, D0: D, T: 0, lat: 0, t: 0, phase: 'calm', dir: 1,
+      stages, stage: 0, lives, maxLives: lives, diff, tm, ch: null, pause: 0.6, msg: 'Fish on!', msgT: 1, shake: 0,
     };
-    const view = buildFish(disguise || sp, disguise ? 'normal' : variant);
-    view.scale.setScalar(Math.min(2.5, fishLength(sp, kg)));
+    const view = new THREE.Group();
+    const vs = new THREE.Group(); vs.scale.y = 0.04; view.add(vs);
+    vs.add(shadowify(buildFish(disguise || sp), this.shadowMat()));
+    view.userData.inner = vs.children[0];
+    view.scale.setScalar(Math.min(sp.mythic ? 9 : 2.5, fishLength(sp, kg)));
     this.hookedView = view;
     this.scene.add(view);
     sfx.splash();
   }
 
+  // Called for every click / key press while fighting a fish
+  reelInput(kind, key) {
+    const c = this.cast;
+    if (c.s !== 'reel' || !c.ch || c.pause > 0) return;
+    const r = kind === 'click' ? c.ch.click() : c.ch.key(key);
+    this.reelResult(r);
+  }
+
+  reelResult(r) {
+    const c = this.cast, sp = FISH_BY_ID[c.sp];
+    if (!r) return;
+    if (r === 'hit') { sfx.click(); return; }
+    if (r === 'ok') {
+      c.stage++;
+      c.ch = null; c.pause = 0.7;
+      c.msg = c.stage >= c.stages ? 'Got it!' : pick(['Nice!', 'Reeling it in!', 'Great!', 'Keep going!', 'It\'s getting tired!']);
+      c.msgT = 1;
+      sfx.cast();
+      return;
+    }
+    // fail
+    c.lives--;
+    c.ch = null; c.pause = 0.9; c.shake = 0.8;
+    c.D = Math.min(c.D0, c.D + c.D0 * 0.08);
+    this.ring(this.bobber.position, 1.6);
+    sfx.splash();
+    if (c.lives <= 0) {
+      sfx.snap();
+      this.ui.toast(sp.mythic ? `SNAP! The ${sp.name} was too powerful... this time.` : 'SNAP! The line broke and the fish got away!');
+      this.resetCast();
+      return;
+    }
+    sfx.error();
+    c.msg = `The fish yanked the line! ${c.lives} ${c.lives === 1 ? 'try' : 'tries'} left`;
+    c.msgT = 1.2;
+  }
+
   updateReel(dt) {
     const c = this.cast, sp = FISH_BY_ID[c.sp];
-    const rod = this.gear('rod'), reel = this.gear('reel');
     c.t += dt;
-    c.phaseT -= dt;
-    if (c.phaseT <= 0) {
-      c.phase = c.phase === 'calm' && Math.random() < 0.45 + sp.strength * 0.12 ? 'thrash' : 'calm';
-      c.phaseT = c.phase === 'thrash' ? rand(0.7, 1.6) : rand(1.2, 3);
-      if (c.phase === 'thrash') { this.ring(this.bobber.position, 1.5); c.T += (0.14 * sp.strength * (0.6 + 0.4 * c.kgFrac)) / rod.power; sfx.splash(); }
+    c.msgT -= dt;
+    c.shake = Math.max(0, c.shake - dt);
+    if (c.pause > 0) {
+      c.pause -= dt;
+      if (c.pause <= 0) {
+        if (c.stage >= c.stages) { this.landFish(); return; }
+        c.ch = makeChallenge(c.diff + c.stage * 0.04, c.tm, c.lastType);
+        c.lastType = c.ch.type;
+      }
+    } else if (c.ch) {
+      this.reelResult(c.ch.update(dt, this));
+      if (this.cast !== c) return;
     }
-    c.dirT -= dt;
-    if (c.dirT <= 0) { c.dir *= -1; c.dirT = rand(1, 2.8); }
-    const tired = 0.4 + 0.6 * Math.max(0, c.S / c.S0);
-    const pull = sp.strength * (0.6 + 0.4 * c.kgFrac) * (c.phase === 'thrash' ? 1 : 0.35) * tired;
-    const left = this.keys['a'] || this.keys['arrowleft'], right = this.keys['d'] || this.keys['arrowright'];
-    const counter = (left && c.dir > 0) || (right && c.dir < 0);
-    const wrong = (right && c.dir > 0) || (left && c.dir < 0);
-    const gm = counter ? 0.5 : wrong ? 1.4 : 1;
-    c.counter = counter;
-    if (this.mouseDown) {
-      c.T += ((pull * 1.6 + 0.07) / rod.power) * gm * dt;
-      const resist = 1 + sp.strength * 1.2 * Math.max(0, c.S / c.S0); // fresh big fish barely budge
-      c.D -= (3 * reel.speed * (1 - Math.min(0.8, (pull * 0.35) / rod.power)) / resist) * dt;
-      c.S -= dt * (counter ? 1.7 : 1);
-      if (Math.random() < dt * 25) sfx.click();
-    } else {
-      c.T -= 0.6 * dt;
-      c.D += pull * 2.0 * dt;
-      c.S -= dt * 0.25 * (counter ? 1.6 : 1);
-    }
-    c.T = Math.max(0, Math.min(1, c.T));
-    if (c.T < 0.03 && !this.mouseDown) c.slack += dt; else c.slack = Math.max(0, c.slack - dt * 2);
-    c.lat += (c.dir * Math.min(3, c.D * 0.25) - c.lat) * dt * 1.5;
+    // the fish comes closer with every challenge you clear
+    const targetD = Math.max(1.5, c.D0 * (1 - c.stage / c.stages));
+    c.D += (targetD - c.D) * Math.min(1, dt * 3);
+    if (this.mouseDown && c.ch && c.ch.type === 'zone' && Math.random() < dt * 20) sfx.click();
+    c.phase = c.shake > 0 || (c.ch && c.ch.type === 'mash') ? 'thrash' : 'calm';
+    c.T = 1 - c.lives / c.maxLives * 0.8 + (c.shake > 0 ? 0.2 : 0);
+    c.lat = Math.sin(c.t * 1.3) * Math.min(2.5, c.D * 0.2);
 
     // bobber position along the line
     const fwd = new THREE.Vector3(c.end.x - this.pos.x, 0, c.end.z - this.pos.z).normalize();
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
     const bp = this.pos.clone().addScaledVector(fwd, c.D).addScaledVector(side, c.lat);
-    const wh = this.world.groundAt(bp.x, bp.z).h;
-    bp.y = Math.max(-0.15, Math.min(0, wh + 0.3)) - (c.phase === 'thrash' ? 0.12 : 0.03) + Math.sin(c.t * 20) * (c.phase === 'thrash' ? 0.06 : 0.01);
+    bp.y = -0.03 - (c.phase === 'thrash' ? 0.1 : 0) + Math.sin(c.t * 20) * (c.phase === 'thrash' ? 0.06 : 0.01);
     this.bobber.position.copy(bp);
     if (this.hookedView) {
       const v = this.hookedView;
-      v.position.set(bp.x, Math.min(-0.25, bp.y - 0.4), bp.z);
-      v.rotation.y = Math.atan2(-(side.z * c.dir), side.x * c.dir) + Math.sin(c.t * (c.phase === 'thrash' ? 25 : 8)) * 0.4;
-      animateFish(v, c.t, c.phase === 'thrash' ? 2 : 1);
+      v.position.set(bp.x, 0.035, bp.z);
+      v.rotation.y = Math.atan2(fwd.z, -fwd.x) + Math.sin(c.t * (c.phase === 'thrash' ? 25 : 6)) * 0.35;
+      animateFish(v.userData.inner || v, c.t, c.phase === 'thrash' ? 2 : 1);
       if (c.phase === 'thrash' && Math.random() < dt * 6) this.ring(bp, 0.8);
     }
     this.ui.reel(c, sp);
-
-    if (c.T >= 1) { sfx.snap(); this.ui.toast('SNAP! The line broke. Ease off when the fish thrashes!'); this.resetCast(); return; }
-    if (c.slack > 2.5) { this.ui.toast('The line went slack and the fish swam off...'); sfx.error(); this.resetCast(); return; }
-    if (c.D > c.maxD) { this.ui.toast('It ran off with your bait!'); sfx.error(); this.resetCast(); return; }
-    if (c.D <= 1.3 || this.world.groundAt(bp.x, bp.z).h > -0.15) this.landFish();
   }
 
   landFish() {
@@ -435,7 +475,7 @@ export class Game {
     const fish = { uid: this.profile.uid++, sp: sp.id, kg: +c.kg.toFixed(2), value, variant: c.variant };
     this.resetCast();
     this.pendingCatch = fish;
-    if (sp.rarity === 'legendary' || c.variant !== 'normal') sfx.legendary(); else sfx.catch();
+    if (sp.rarity === 'legendary' || sp.mythic || c.variant !== 'normal') sfx.legendary(); else sfx.catch();
     if (sp.id.includes('honk')) setTimeout(() => sfx.honk(), 300);
     this.net.toHost({ t: 'catch', sp: sp.id, kg: fish.kg, value, variant: c.variant });
     this.setHeld(fish);
@@ -560,10 +600,11 @@ export class Game {
   // ------------------------------------------------------------- movement
   updateMove(dt) {
     const k = this.keys;
-    const frozen = this.ui.menuOpen() || this.ui.chatFocused();
+    const frozen = this.ui.menuOpen() || this.ui.chatFocused() || !!this.eaten;
     const reeling = this.cast.s === 'reel';
     let speed = 5.5 * (this.has('flipflops') ? 1.4 : 1) * (k['shift'] ? 1.5 : 1);
-    if (reeling) speed *= 0.25;
+    if (reeling) speed = 0;
+    if (this.swimming) speed *= 0.65;
     const f = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const r = new THREE.Vector3(-f.z, 0, f.x);
     const mv = new THREE.Vector3();
@@ -576,7 +617,7 @@ export class Game {
     const accel = this.onGround ? 14 : 4;
     this.vel.x += (mv.x - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (mv.z - this.vel.z) * Math.min(1, accel * dt);
-    if (k[' '] && this.onGround && !frozen) { this.vel.y = 9; this.onGround = false; }
+    if (k[' '] && this.onGround && !frozen && !reeling) { this.vel.y = 9; this.onGround = false; }
     this.vel.y -= 25 * dt;
 
     const I = this.island;
@@ -589,7 +630,7 @@ export class Game {
       if (!g.onPlat && g.h < -1.1) {
         // too deep to wade — but you can jump across gaps, and swim back if you fall in
         if (!airborne && !inDeep) return false;
-        if (Math.hypot(lx, lz) > I.def.radius * 2.2) return false;
+        if (Math.hypot(lx, lz) > 400) return false; // edge of the world
       }
       if (g.h > this.pos.y + 0.9) return false; // wall/cliff
       for (const c of I.colliders) {
@@ -672,16 +713,18 @@ export class Game {
       let v = this.fishViews.get(id);
       if (!v) {
         const sp = FISH[spi];
+        // Dark water: you only see each fish's shadow (a flattened dark silhouette on the surface)
         const g = new THREE.Group();
-        const body = buildFish(sp);
-        g.add(body);
+        const shape = new THREE.Group(); shape.scale.y = 0.04; g.add(shape);
+        const body = shadowify(buildFish(sp), this.shadowMat());
+        shape.add(body);
         let disguise = null;
         if (sp.mimic) {
-          disguise = new THREE.Group(); g.add(disguise);
+          disguise = new THREE.Group(); shape.add(disguise);
           body.visible = false;
         }
         g.scale.setScalar(sp.size);
-        g.position.set(x, -1, z);
+        g.position.set(x, 0.035, z);
         let glow = null;
         const rk = RARITIES[sp.rarity].rank;
         if (rk >= 3) {
@@ -700,6 +743,13 @@ export class Game {
     for (const [id, v] of this.fishViews) if (!seen.has(id)) { this.scene.remove(v.g); this.fishViews.delete(id); }
   }
 
+  shadowMat() {
+    const d = this.island.def;
+    if (!this._shadowMats) this._shadowMats = {};
+    if (!this._shadowMats[d.id]) this._shadowMats[d.id] = new THREE.MeshBasicMaterial({ color: new THREE.Color(d.water[1]).multiplyScalar(0.22), fog: true, transparent: true, opacity: 0.75, depthWrite: false });
+    return this._shadowMats[d.id];
+  }
+
   updateFishViews(dt) {
     const sonar = this.has('sonar');
     for (const v of this.fishViews.values()) {
@@ -707,8 +757,6 @@ export class Game {
       const k = Math.min(1, dt * 6);
       g.position.x += (v.x - g.position.x) * k;
       g.position.z += (v.z - g.position.z) * k;
-      const ty = v.st === 'n' ? -0.35 - v.sp.size * 0.15 : v.depth;
-      g.position.y += (ty + Math.sin(this.t * 1.5 + v.mt) * 0.05 - g.position.y) * k;
       const want = -v.a;
       let da = want - g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
       g.rotation.y += da * k;
@@ -722,9 +770,9 @@ export class Game {
           const reveal = Math.random() < 0.25;
           v.body.visible = reveal;
           if (!reveal) {
-            const pool = FISH.filter((f) => !f.mimic && f.rarity !== 'junk' && f.shape !== 'chonk');
+            const pool = FISH.filter((f) => !f.mimic && f.rarity !== 'junk' && f.shape !== 'chonk' && !f.mythic);
             const d = pool[Math.floor(Math.random() * pool.length)];
-            const m = buildFish(d); m.scale.setScalar(d.size / v.sp.size);
+            const m = shadowify(buildFish(d), this.shadowMat()); m.scale.setScalar(d.size / v.sp.size);
             v.disguise.add(m);
           }
         }
@@ -760,6 +808,119 @@ export class Game {
       r.held.rotation.y = this.t;
       r.held.children.forEach((c) => animateFish(c, this.t));
     }
+  }
+
+  islandMythic(def = this.island.def) { return FISH.find((f) => f.island === def.id && f.mythic); }
+
+  // Jumping into the deep ocean is allowed... but stay in for 30 seconds and the island's mythic eats you
+  updateSwim(dt) {
+    const g = this.world.groundAt(this.pos.x, this.pos.z, this.island);
+    this.swimming = !g.onPlat && g.h < -1.1 && this.pos.y <= -0.8;
+    if (this.eaten) return this.updateEaten(dt);
+    if (!this.swimming) {
+      if (this.swimT > 0) { this.swimT = 0; this.ui.danger(null); this.removeHunter(); }
+      return;
+    }
+    const before = this.swimT || 0;
+    this.swimT = before + dt;
+    const t = this.swimT, sp = this.islandMythic();
+    const crossed = (x) => before < x && t >= x;
+    if (crossed(8)) this.ui.toast('🌊 Something huge is moving under the water...');
+    if (crossed(18)) { this.ui.toast(`⚠️ The ${sp.name} is circling you! GET OUT OF THE WATER!`); sfx.honk(); }
+    if (t > 18 && Math.floor(t * 1.5) !== Math.floor(before * 1.5)) sfx.thud(); // heartbeat
+    this.ui.danger(t > 8 ? Math.min(1, (t - 8) / 22) : null, sp, Math.max(0, 30 - t));
+    // giant shadow circles in closer and closer
+    if (t > 8) {
+      if (!this.hunter) {
+        const h = new THREE.Group();
+        const inner = new THREE.Group(); inner.scale.y = 0.04; h.add(inner);
+        inner.add(shadowify(buildFish(sp), this.shadowMat()));
+        h.scale.setScalar(sp.size);
+        this.scene.add(h);
+        this.hunter = h; this.hunterA = Math.random() * 6.28;
+      }
+      const rad = 32 - (t - 8) * 1.25;
+      this.hunterA += dt * (0.35 + (t - 8) * 0.03);
+      const hx = this.pos.x + Math.cos(this.hunterA) * rad, hz = this.pos.z + Math.sin(this.hunterA) * rad;
+      this.hunter.position.set(hx, 0.04, hz);
+      this.hunter.rotation.y = -(this.hunterA + Math.PI / 2);
+      animateFish(this.hunter.children[0].children[0], this.t);
+    }
+    if (t >= 30) this.startEaten(sp);
+  }
+
+  removeHunter() { if (this.hunter) { this.scene.remove(this.hunter); this.hunter = null; } }
+
+  startEaten(sp) {
+    this.removeHunter();
+    this.resetCast();
+    this.ui.closeAll();
+    const m = buildFish(sp);
+    m.scale.setScalar(Math.min(sp.size, 7));
+    this.scene.add(m);
+    this.eaten = { t: 0, sp, m, fwd: new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)) };
+    sfx.snap(); sfx.legendary();
+  }
+
+  updateEaten(dt) {
+    const e = this.eaten;
+    e.t += dt;
+    // the mythic bursts out of the water in front of you, jaws first
+    const k = Math.min(1, e.t / 1.1);
+    const p = this.pos.clone().addScaledVector(e.fwd, 9 - k * 8);
+    p.y = -6 + k * 7.5;
+    e.m.position.copy(p);
+    e.m.rotation.set(0, Math.atan2(e.fwd.z, -e.fwd.x), 0.9 - k * 0.5);
+    animateFish(e.m, this.t, 3);
+    if (e.t > 0.5) this.ring(this.pos, 3);
+    if (e.t > 1.1 && !e.chomp) { e.chomp = true; this.ui.chomp(e.sp); sfx.thud(); sfx.snap(); }
+    if (e.t > 2.6) {
+      this.scene.remove(e.m);
+      const lost = this.profile.inv.length;
+      this.profile.inv = [];
+      this.saveProfile();
+      this.net.toHost({ t: 'eaten', sp: e.sp.id, fish: lost });
+      this.eaten = null;
+      this.swimT = 0;
+      this.ui.danger(null);
+      const I = this.island, [x, y, z, yaw] = I.spawn;
+      this.pos.set(x + I.def.origin[0], y + 1, z + I.def.origin[1]);
+      this.vel.set(0, 0, 0); this.yaw = yaw;
+      this.ui.refreshAll();
+      this.ui.toast(`You were eaten by the ${e.sp.name}! You lost all your fish and the team lost its money.`);
+    }
+  }
+
+  // ---- cheats (type 2012 in game) ----
+  cheat(what) {
+    const best = (cat) => GEAR[cat].items[GEAR[cat].items.length - 1].id;
+    switch (what) {
+      case 'm1k': this.earn(1000); break;
+      case 'm10k': this.earn(10000); break;
+      case 'm1m': this.earn(1000000); break;
+      case 'lures': for (const it of GEAR.lure.items) this.profile.owned[it.id] = 1; this.profile.eq.lure = best('lure'); break;
+      case 'bait': for (const it of GEAR.bait.items) this.profile.owned[it.id] = 1; this.profile.eq.bait = best('bait'); break;
+      case 'gear':
+        for (const [cat, c] of Object.entries(GEAR)) { for (const it of c.items) this.profile.owned[it.id] = 1; if (!c.toggles) this.profile.eq[cat] = best(cat); }
+        this.updateRodColor(); break;
+      case 'islands': this.net.toHost({ t: 'cheatIslands' }); break;
+      case 'mythic': this.cheatMythic = true; break;
+      case 'shiny': this.cheatVariant = 'shiny'; break;
+      case 'golden': this.cheatVariant = 'golden'; break;
+      case 'goldtank': {
+        const pool = FISH.filter((f) => f.island === this.island.def.id && f.rarity !== 'junk');
+        while (this.profile.pets.length < this.petMax()) {
+          const sp = pool[Math.floor(Math.random() * pool.length)];
+          const kg = +(sp.kg[0] + Math.random() * (sp.kg[1] - sp.kg[0])).toFixed(2);
+          this.profile.pets.push({ uid: this.profile.uid++, sp: sp.id, kg, value: fishValue(sp, kg, 'golden'), variant: 'golden' });
+        }
+        break;
+      }
+    }
+    this.saveProfile();
+    sfx.buy();
+    this.ui.toast('Cheat activated! 😎');
+    this.ui.refreshAll();
   }
 
   // Everyone's tank fish swim together in the Fish Tank on whichever island you're on
@@ -819,6 +980,7 @@ export class Game {
     this.world.update(dt, this.t);
 
     this.updateTank(dt);
+    this.updateSwim(dt);
     this.petT += dt;
     if (this.petT >= PET_INCOME_INTERVAL) {
       this.petT = 0;
@@ -874,3 +1036,11 @@ function glowTex() {
 }
 
 export function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function shadowify(obj, mat) {
+  obj.traverse((o) => {
+    if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; o.renderOrder = 3; } // drawn on top of the water
+    if (o.isPoints) o.visible = false;
+  });
+  return obj;
+}

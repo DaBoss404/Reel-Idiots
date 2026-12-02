@@ -134,3 +134,48 @@ th { background: #2a6bd1; color: #fff; }
 #lstatus { min-height: 22px; margin-top: 10px; text-align: center; font-weight: 600; color: #2a6bd1; }
 #lstatus.err { color: #d43; }
 .howto { margin-top: 12px; font-size: 14px; background: #eaf6ff; border-radius: 12px; padding: 10px 12px; line-height: 1.4; }
+
+/* ---------------- Reeling challenges ---------------- */
+#reel { width: min(480px, 94vw); }
+#reel.shake { animation: shake .12s 6; }
+@keyframes shake { 0%,100% { translate: 0 0; } 25% { translate: -8px 2px; } 75% { translate: 8px -2px; } }
+.reel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lives { font-size: 18px; letter-spacing: 2px; white-space: nowrap; }
+.pips { display: flex; gap: 4px; align-items: center; margin: 6px 0 8px; }
+.pips span { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
+.pips span.done { background: #7dff9a; }
+.pips span.cur { background: #ffe27a; animation: wob .3s infinite alternate; }
+.pips small { margin-left: 6px; white-space: nowrap; }
+.ch { min-height: 96px; }
+.ch-title { font-weight: 700; font-size: 17px; text-align: center; margin-bottom: 6px; color: #ffe27a; }
+.ch-msg { font-size: 24px; font-weight: 700; text-align: center; padding-top: 26px; color: #7dff9a; }
+.ch-msg.bad { color: #ff6b6b; }
+.ch-sub { text-align: center; font-size: 14px; margin-top: 2px; }
+.ch-bar { position: relative; height: 34px; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.7); border-radius: 12px; overflow: hidden; }
+.ch-bar.small { height: 10px; margin-top: 5px; border-width: 1px; }
+.ch-bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.ch-zone { position: absolute; top: 0; bottom: 0; background: rgba(92,255,138,.55); }
+.ch-cursor { position: absolute; top: 2px; transform: translateX(-50%); font-size: 22px; line-height: 28px; }
+.ch-fill { height: 100%; background: linear-gradient(90deg, #ffb23f, #ff6b6b); }
+.ch-timer { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.ch-timer div { height: 100%; background: #4fb3ff; }
+.ch-keys { display: flex; gap: 6px; justify-content: center; }
+.ch-keys span { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: rgba(255,255,255,.15); border-radius: 10px; border: 2px solid rgba(255,255,255,.5); }
+.ch-keys span.cur { background: #ffe27a; color: #333; text-shadow: none; transform: scale(1.12); }
+.ch-keys span.done { opacity: .3; background: #7dff9a; }
+.ch-ringbox { position: relative; width: 104px; height: 104px; margin: 0 auto; }
+.ch-target, .ch-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; }
+.ch-target { border: 6px solid rgba(92,255,138,.7); }
+.ch-ring { border: 3px solid #fff; }
+.ch-arrow { font-size: 54px; text-align: center; line-height: 64px; color: #ffe27a; }
+.ch-arrow.wait { opacity: .4; }
+
+#danger { display: none; position: absolute; top: 30%; left: 50%; transform: translateX(-50%); background: rgba(120,0,0,.75); padding: 10px 18px; border-radius: 14px; font-size: 19px; text-align: center; animation: pulse .5s infinite alternate; }
+@keyframes pulse { from { scale: 1; } to { scale: 1.05; } }
+#danger .dbar { height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+#danger .dbar div { height: 100%; background: #ff3b3b; }
+#chomp { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #7a0000; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 7; }
+#chomp.show { opacity: .92; }
+#chomp div { font-size: 120px; font-weight: 700; color: #fff; -webkit-text-stroke: 4px #300; transform: rotate(-6deg); }
+#chomp small { font-size: 24px; }
+.cheatrow { display: flex; flex-wrap: wrap; gap: 8px; }
