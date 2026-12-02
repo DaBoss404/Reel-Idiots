@@ -16,8 +16,8 @@ A goofy online **co-op 3D first-person fishing game** for 2–4 players, playabl
 | Hold **Left Click** | Reel in (let go when the fish is *thrashing*!) |
 | **A / D** while reeling | Pull against the fish's direction for less tension |
 | **E** | Talk to the shop crab / birds / ferry · keep a catch |
-| **Q** / **G** | Release a catch / keep a Shiny or Golden fish as a pet |
-| **I** / **J** / **Tab** | Bag & pets / team Fishdex / leaderboard |
+| **Q** / **G** | Release a catch / put it in your Fish Tank |
+| **I** / **J** / **Tab** | Bag / team Fishdex / leaderboard |
 | **F** | Show off your best fish to everyone |
 | **T** | Chat |
 | Space / Shift | Jump / run |
@@ -27,10 +27,11 @@ A goofy online **co-op 3D first-person fishing game** for 2–4 players, playabl
 - **Real fishing mechanic** – charge-cast, bite reaction window, then a tension/stamina reeling fight where big fish thrash, pull line, and need tiring out.
 - **Shared team wallet, personal gear** – all money goes into one pot, but every rod, reel, bait, lure, storage upgrade and gadget you buy is *only for you*.
 - **Sell to birds** – Pelican Pete pays extra for big fish (10 kg+), Gary the Gull pays more for small fish and *loves junk*.
-- **30 funny species** across 4 islands, including **The Chonk**, the **Mimic Octopus** (it disguises itself as other fish in the water *and* on your line), Pufferfish, MEGA CHONK and more.
-- **Shiny (x5) and Golden (x15) variants** of every fish – sell them, or keep them as **pets** that float around you and earn the team money over time.
+- **44 funny species** across 4 islands, including **The Chonk**, the **Mimic Octopus** (it disguises itself as other fish in the water *and* on your line), Pufferfish, MEGA CHONK and more.
+- **Shiny (x5) and Golden (x15) variants** of every fish.
+- **Fish Tanks** on every island – put any fish in your tank and it earns the team money over time. Everyone's tank fish swim together.
 - **Progress together** – save up as a team to unlock Frosty Lake, Rocky Coast and the Deep Ocean Rig via the ferry.
-- **Shared world** – everyone sees each other, each other's lines and bobbers, the same fish swimming in the water, pets, and show-offs. Team Fishdex + leaderboards for biggest and most valuable catches.
+- **Shared world** – everyone sees each other, each other's lines and bobbers, the same fish swimming in the water, everyone's tank fish, and show-offs. Team Fishdex + leaderboards for biggest and most valuable catches.
 - Saves automatically in your browser (the host's browser stores the team wallet/progress; each player's gear and bag are stored on their own device).
 
 ## Tech

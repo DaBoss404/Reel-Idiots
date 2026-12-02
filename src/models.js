@@ -114,6 +114,40 @@ export function buildFish(sp, variant = 'normal') {
       g.add(mesh(CONE, fin, [-0.62, 0, 0], [0.06, 0.18, 0.02], [0, 0, Math.PI / 2]));
       g.add(mesh(CONE, fin, [0.62, 0, 0], [0.05, 0.12, 0.05], [0, 0, -Math.PI / 2]));
       eye(g, 0.5, 0.06, 0.08, 0.045, true); eye(g, 0.5, 0.06, -0.08, 0.045, true);
+      if (ex.includes('bigmouth')) { g.add(mesh(SPH, toon('#111'), [0.6, -0.06, 0], [0.16, 0.12, 0.16])); for (let i = 0; i < 5; i++) g.add(mesh(CONE, toon('#fff'), [0.68, 0.02, -0.1 + i * 0.05], [0.012, 0.05, 0.012], [Math.PI, 0, 0])); }
+      break;
+    }
+    case 'jelly': {
+      const tr = variant === 'normal' ? toon(c1, { transparent: true, opacity: 0.8 }) : body;
+      g.add(mesh(SPH, tr, [0, 0.1, 0], [0.32, 0.26, 0.32]));
+      g.add(mesh(SPH, belly, [0, 0.0, 0], [0.26, 0.08, 0.26]));
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const t = new THREE.Group(); t.position.set(Math.cos(a) * 0.18, -0.02, Math.sin(a) * 0.18);
+        for (let k = 0; k < 4; k++) t.add(mesh(SPH_LO, fin, [Math.sin(k * 1.3) * 0.03, -0.07 - k * 0.09, 0], [0.025, 0.05, 0.025]));
+        t.userData.tentacle = true;
+        g.add(t);
+      }
+      eye(g, 0.27, 0.14, 0.1, 0.05); eye(g, 0.27, 0.14, -0.1, 0.05);
+      g.add(mesh(SPH_LO, toon('#ff6b9a'), [0.3, 0.06, 0], [0.02, 0.03, 0.05])); // little smile
+      break;
+    }
+    case 'ray': {
+      g.add(mesh(SPH, body, [0, 0, 0], [0.42, 0.07, 0.55]));
+      g.add(mesh(SPH, belly, [0.02, -0.03, 0], [0.36, 0.05, 0.48]));
+      for (const s of [1, -1]) g.add(mesh(CONE, body, [-0.05, 0, 0.58 * s], [0.12, 0.25, 0.03], [s * Math.PI / 2, 0, 0.3]));
+      g.add(mesh(SPH, body, [0.05, 0.03, 0], [0.22, 0.08, 0.16]));
+      const tail = mesh(CYL, fin, [-0.6, 0, 0], [0.015, 0.6, 0.015], [0, 0, Math.PI / 2]); tail.userData.tail = true; g.add(tail);
+      g.add(mesh(SPH_LO, toon('#ff8fa3'), [0.3, -0.03, 0], [0.04, 0.02, 0.07]));
+      eye(g, 0.18, 0.09, 0.08, 0.045); eye(g, 0.18, 0.09, -0.08, 0.045);
+      if (ex.includes('disco')) for (let i = 0; i < 12; i++) g.add(mesh(SPH_LO, new THREE.MeshBasicMaterial({ color: ['#ff6bd6', '#6bf0ff', '#fff27a', '#7dff9a'][i % 4] }), [Math.sin(i * 2.1) * 0.3, 0.06, Math.cos(i * 1.7) * 0.32], [0.035, 0.02, 0.035]));
+      g.userData.flap = true;
+      break;
+    }
+    case 'can': {
+      g.add(mesh(CYL, body, [0, 0, 0], [0.14, 0.4, 0.14], [0, 0, Math.PI / 2 - 0.3]));
+      g.add(mesh(CYL, belly, [0, 0, 0], [0.145, 0.12, 0.145], [0, 0, Math.PI / 2 - 0.3]));
+      g.add(mesh(CYL, fin, [0.19, 0.06, 0], [0.13, 0.02, 0.13], [0, 0, Math.PI / 2 - 0.3]));
       break;
     }
     case 'boot': {
@@ -138,6 +172,7 @@ export function buildFish(sp, variant = 'normal') {
         g.add(mesh(CYL, fin, [0.18, 0.12, 0.07 * s], [0.012, 0.1, 0.012]));
       }
       eye(g, 0.18, 0.19, 0.07, 0.04); eye(g, 0.18, 0.19, -0.07, 0.04);
+      if (ex.includes('shell')) { g.add(mesh(CONE, toon('#f2d4a6'), [-0.05, 0.2, 0], [0.24, 0.4, 0.24], [0, 0, 0.5])); g.add(mesh(SPH_LO, toon('#d9a86b'), [-0.12, 0.08, 0], [0.22, 0.14, 0.22])); }
       if (ex.includes('fur')) for (let i = 0; i < 14; i++) g.add(mesh(SPH_LO, belly, [Math.sin(i * 1.7) * 0.2, 0.08, Math.cos(i * 2.3) * 0.18], [0.07, 0.05, 0.07]));
       break;
     }
@@ -200,6 +235,10 @@ export function buildFish(sp, variant = 'normal') {
       if (ex.includes('nose')) g.add(mesh(SPH_LO, toon('#ff2a2a'), [0.52, 0.0, 0], [0.08, 0.08, 0.08]));
       if (ex.includes('mustache')) { g.add(mesh(SPH_LO, toon('#3a2a1a'), [0.46, -0.06, 0.05], [0.04, 0.025, 0.06], [0.4, 0, 0])); g.add(mesh(SPH_LO, toon('#3a2a1a'), [0.46, -0.06, -0.05], [0.04, 0.025, 0.06], [-0.4, 0, 0])); }
       if (ex.includes('stripes')) for (const x of [0.15, -0.15]) g.add(mesh(SPH, toon('#ffffff'), [x, 0, 0], [0.05, 0.25, 0.175]));
+      if (ex.includes('lips')) { g.add(mesh(SPH_LO, toon('#ff3a6b'), [0.5, 0.0, 0], [0.06, 0.035, 0.08])); g.add(mesh(SPH_LO, toon('#ff3a6b'), [0.5, -0.05, 0], [0.06, 0.035, 0.08])); }
+      if (ex.includes('sunglasses')) { const blk = toon('#111111'); g.add(mesh(BOX, blk, [0.36, 0.08, 0.13], [0.12, 0.08, 0.04])); g.add(mesh(BOX, blk, [0.36, 0.08, -0.13], [0.12, 0.08, 0.04])); g.add(mesh(BOX, blk, [0.42, 0.1, 0], [0.02, 0.02, 0.26])); }
+      if (ex.includes('bowtie')) { const red = toon('#e23a3a'); g.add(mesh(CONE, red, [0.24, -0.16, 0.05], [0.05, 0.1, 0.03], [Math.PI / 2, 0, 0])); g.add(mesh(CONE, red, [0.24, -0.16, -0.05], [0.05, 0.1, 0.03], [-Math.PI / 2, 0, 0])); g.add(mesh(SPH_LO, red, [0.24, -0.16, 0], [0.03, 0.03, 0.03])); }
+      if (ex.includes('sword')) g.add(mesh(CONE, toon(variant === 'golden' ? '#ffcf3f' : '#e8e2d0'), [0.82, 0.02, 0], [0.035, 0.65, 0.035], [0, 0, -Math.PI / 2]));
       if (ex.includes('scarf')) g.add(mesh(new THREE.TorusGeometry(0.17, 0.05, 6, 12), toon('#e23a5a'), [0.2, -0.01, 0], [1, 1.25, 0.95], [0, Math.PI / 2, 0]));
       break;
     }
@@ -224,6 +263,7 @@ export function animateFish(g, t, speed = 1) {
   g.children.forEach((c, i) => {
     if (c.userData.tail) c.rotation.y = Math.sin(t * 10 * speed) * 0.5;
     if (c.userData.tentacle) c.rotation.z = Math.sin(t * 4 + i) * 0.35;
+    if (g.userData.flap && i < 2) c.rotation.x = Math.sin(t * 3 * speed) * 0.25;
     if (c.userData.sparkle) { c.rotation.y = t * 1.5; c.material.opacity = 0.5 + 0.5 * Math.sin(t * 6); }
   });
 }
@@ -295,20 +335,57 @@ export function textSign(lines, w = 3, h = 1.2, bg = '#7a4a24', fg = '#fff6d6') 
 // ------------------------------ NPC birds ------------------------------
 export function buildPelican() {
   const g = new THREE.Group();
-  const white = toon('#f4f1ea'), orange = toon('#ff9a2f');
-  g.add(mesh(SPH, white, [0, 0.7, 0], [0.42, 0.5, 0.38]));
-  g.add(mesh(SPH, white, [0, 1.35, 0.05], [0.22, 0.24, 0.22]));
-  const beak = new THREE.Group(); beak.position.set(0, 1.32, 0.2);
-  beak.add(mesh(BOX, orange, [0, 0, 0.35], [0.12, 0.06, 0.7]));
-  beak.add(mesh(SPH, toon('#ffc27a'), [0, -0.14, 0.32], [0.11, 0.15, 0.32])); // pouch
-  g.add(beak);
-  g.userData.head = beak;
+  const white = toon('#f7f4ec'), cream = toon('#efe3c4'), grey = toon('#b9b3a6'), dark = toon('#3a3a40');
+  const orange = toon('#ff9a2f'), beakCol = toon('#ffb347'), pouchCol = toon('#ffcf8a', { transparent: true, opacity: 0.92 });
+  // body + belly
+  g.add(mesh(SPH, white, [0, 0.72, -0.05], [0.42, 0.46, 0.5], [0.25, 0, 0]));
+  g.add(mesh(SPH, cream, [0, 0.62, 0.12], [0.34, 0.36, 0.36], [0.25, 0, 0]));
+  // tail fan
+  for (let i = -1; i <= 1; i++) g.add(mesh(SPH_LO, grey, [i * 0.1, 0.62, -0.55], [0.07, 0.04, 0.22], [-0.4, i * 0.3, 0]));
+  // wings with dark flight feathers
   for (const s of [1, -1]) {
-    g.add(mesh(SPH_LO, toon('#ffffff'), [0.13 * s, 1.43, 0.15], [0.06, 0.06, 0.06]));
-    g.add(mesh(SPH_LO, toon('#111'), [0.15 * s, 1.43, 0.19], [0.03, 0.03, 0.03]));
-    g.add(mesh(SPH, toon('#d9d4c8'), [0.4 * s, 0.75, -0.05], [0.12, 0.38, 0.28], [0, 0, 0.2 * s]));
-    g.add(mesh(CYL, orange, [0.15 * s, 0.15, 0], [0.04, 0.35, 0.04]));
+    const w = new THREE.Group(); w.position.set(0.38 * s, 0.82, -0.05); w.rotation.z = 0.15 * s;
+    w.add(mesh(SPH, grey, [0, 0, 0], [0.1, 0.3, 0.42], [0.3, 0, 0]));
+    for (let k = 0; k < 4; k++) w.add(mesh(SPH_LO, dark, [0.02 * s, -0.12 - k * 0.03, -0.3 - k * 0.07], [0.05, 0.05, 0.16], [0.5, 0, 0]));
+    w.add(mesh(SPH_LO, white, [0.03 * s, 0.14, 0.12], [0.08, 0.12, 0.16]));
+    g.add(w);
+    // legs + webbed feet
+    g.add(mesh(CYL, orange, [0.14 * s, 0.17, 0.02], [0.035, 0.34, 0.035]));
+    const foot = mesh(new THREE.ConeGeometry(1, 1, 3), orange, [0.14 * s, 0.02, 0.12], [0.11, 0.03, 0.14], [Math.PI / 2, 0, 0]);
+    foot.scale.set(0.11, 0.18, 0.03); g.add(foot);
   }
+  // S-shaped neck
+  const neck = [[0, 1.05, 0.12, 0.15], [0, 1.2, 0.2, 0.13], [0, 1.33, 0.18, 0.12], [0, 1.45, 0.12, 0.12]];
+  for (const [x, y, z, r] of neck) g.add(mesh(SPH_LO, white, [x, y, z], [r, r * 1.1, r]));
+  // head group (animated)
+  const head = new THREE.Group(); head.position.set(0, 1.56, 0.12);
+  head.add(mesh(SPH, white, [0, 0, 0], [0.17, 0.16, 0.19]));
+  head.add(mesh(SPH_LO, toon('#fff2a8'), [0, 0.1, -0.06], [0.12, 0.08, 0.12])); // pale yellow crown
+  for (let i = 0; i < 3; i++) head.add(mesh(CONE, toon('#ffe27a'), [0, 0.17, -0.1 - i * 0.05], [0.025, 0.12, 0.025], [-0.8 - i * 0.2, 0, 0])); // crest tuft
+  for (const s of [1, -1]) {
+    head.add(mesh(SPH_LO, toon('#ffd23f'), [0.12 * s, 0.04, 0.07], [0.05, 0.05, 0.035]));
+    head.add(mesh(SPH_LO, toon('#111'), [0.14 * s, 0.04, 0.09], [0.028, 0.028, 0.02]));
+    head.add(mesh(SPH_LO, toon('#fff'), [0.15 * s, 0.055, 0.1], [0.01, 0.01, 0.008]));
+    head.add(mesh(BOX, toon('#555'), [0.12 * s, 0.1, 0.08], [0.07, 0.015, 0.02], [0, 0, -0.3 * s])); // grumpy brow
+  }
+  // long beak: upper mandible, hooked red tip, lower jaw and stretchy pouch
+  const upper = mesh(BOX, beakCol, [0, -0.02, 0.48], [0.1, 0.05, 0.66]);
+  head.add(upper);
+  head.add(mesh(BOX, toon('#ff7a3a'), [0, 0.005, 0.48], [0.03, 0.02, 0.6])); // ridge
+  head.add(mesh(SPH_LO, toon('#e23a3a'), [0, -0.04, 0.82], [0.04, 0.04, 0.05])); // hook
+  head.add(mesh(BOX, orange, [0, -0.07, 0.46], [0.09, 0.025, 0.6]));
+  const pouch = mesh(SPH, pouchCol, [0, -0.17, 0.4], [0.09, 0.13, 0.3]);
+  head.add(pouch);
+  // a fish tail sticking out of the pouch, obviously
+  head.add(mesh(CONE, toon('#7fb8e6'), [0.06, -0.08, 0.66], [0.05, 0.1, 0.015], [0, 0.3, -0.9]));
+  g.add(head);
+  // captain's hat, because he runs the market
+  head.add(mesh(CYL, toon('#1f3a6b'), [0, 0.17, -0.01], [0.13, 0.06, 0.13]));
+  head.add(mesh(CYL, toon('#ffffff'), [0, 0.22, -0.01], [0.16, 0.04, 0.16]));
+  head.add(mesh(BOX, toon('#111'), [0, 0.15, 0.12], [0.2, 0.02, 0.08]));
+  g.userData.head = head;
+  g.userData.pouch = pouch;
+  g.scale.setScalar(1.15);
   return g;
 }
 
@@ -386,7 +463,7 @@ export function buildPine(rng, snowy) {
 
 export function buildRock(rng, color = '#8f8f8f') {
   const geo = new THREE.DodecahedronGeometry(1, 0);
-  const m = mesh(geo, toon(color), [0, 0, 0], [1 + rng(), 0.7 + rng() * 0.8, 1 + rng()], [rng(), rng(), rng()]);
+  const m = mesh(geo, toon(color), [0, 0, 0], [1 + rng() * 0.8, 0.55 + rng() * 0.5, 1 + rng() * 0.8], [0, rng() * 6, 0]);
   m.receiveShadow = true;
   return m;
 }

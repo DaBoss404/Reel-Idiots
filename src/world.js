@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ISLANDS, ISLAND_BY_ID } from './data.js';
 import {
-  toon, mesh, BOX, CYL, CONE, SPH, buildPelican, buildSeagull, buildCrabKeeper, buildBoat,
+  toon, mesh, BOX, CYL, CONE, SPH, SPH_LO, buildPelican, buildSeagull, buildCrabKeeper, buildBoat,
   buildPalm, buildPine, buildRock, buildCloud, textSign,
 } from './models.js';
 
@@ -106,8 +106,10 @@ function makeWaterMaterial(def) {
 function platform(cx, cz, ang, len, w, top) {
   return { cx, cz, ang, hl: len / 2, hw: w / 2, top, c: Math.cos(ang), s: Math.sin(ang) };
 }
+function circlePlat(cx, cz, r, top) { return { cx, cz, r, top, circle: true, hl: r, hw: r }; }
 function inPlatform(p, x, z, pad = 0) {
   const dx = x - p.cx, dz = z - p.cz;
+  if (p.circle) return dx * dx + dz * dz <= (p.r + pad) * (p.r + pad);
   const u = dx * p.c + dz * p.s, v = -dx * p.s + dz * p.c;
   return Math.abs(u) <= p.hl + pad && Math.abs(v) <= p.hw + pad;
 }
@@ -130,20 +132,107 @@ function buildDockMesh(p, rng) {
 
 function buildShop(label) {
   const g = new THREE.Group();
-  const wall = toon('#f2b880'), roof = toon('#e0503c'), trim = toon('#fff4e0');
+  const wall = toon('#f2b880'), roof = toon('#e0503c'), trim = toon('#fff4e0'), wood = toon('#a8743f'), dark = toon('#6b4424'), deck = toon('#c08a52');
   g.add(mesh(BOX, toon('#9a6738'), [0, -0.9, 0], [5.6, 2, 4.6]));
   g.add(mesh(BOX, wall, [0, 1.4, 0], [5, 2.8, 4]));
+  // wooden siding stripes
+  for (let y = 0.3; y < 2.8; y += 0.45) g.add(mesh(BOX, toon('#e3a86e'), [0, y, 2.005], [5, 0.06, 0.02]));
+  // corner trim
+  for (const x of [-2.5, 2.5]) for (const z of [-2, 2]) g.add(mesh(BOX, trim, [x, 1.4, z], [0.18, 2.85, 0.18]));
+  // roof + ridge + chimney
   const r = mesh(CONE, roof, [0, 3.6, 0], [4.3, 1.8, 4.3], [0, Math.PI / 4, 0]);
   r.scale.set(4.3, 1.8, 3.6); g.add(r);
-  g.add(mesh(BOX, toon('#6b4424'), [0, 1.0, 2.01], [1.4, 2.0, 0.05]));
-  g.add(mesh(BOX, trim, [1.6, 1.5, 2.01], [1.0, 0.9, 0.05]));
-  g.add(mesh(BOX, toon('#8fd3ff'), [1.6, 1.5, 2.03], [0.8, 0.7, 0.05]));
-  g.add(mesh(BOX, toon('#c98a4a'), [0, 0.6, 3.0], [3.2, 1.2, 0.9])); // counter
+  g.add(mesh(BOX, dark, [1.5, 4.0, -0.8], [0.6, 1.6, 0.6]));
+  g.add(mesh(BOX, toon('#555'), [1.5, 4.85, -0.8], [0.7, 0.12, 0.7]));
+  // door with knob + round window
+  g.add(mesh(BOX, dark, [0, 1.0, 2.01], [1.2, 2.0, 0.06]));
+  g.add(mesh(BOX, trim, [0, 2.05, 2.03], [1.4, 0.12, 0.08]));
+  g.add(mesh(SPH_LO, toon('#ffd23f'), [0.42, 1.0, 2.07], [0.06, 0.06, 0.06]));
+  g.add(mesh(CYL, toon('#8fd3ff'), [0, 1.55, 2.05], [0.22, 0.04, 0.22], [Math.PI / 2, 0, 0]));
+  // windows with shutters + flower boxes
+  for (const x of [-1.6, 1.6]) {
+    g.add(mesh(BOX, trim, [x, 1.5, 2.01], [1.0, 0.9, 0.05]));
+    g.add(mesh(BOX, toon('#8fd3ff'), [x, 1.5, 2.03], [0.8, 0.7, 0.05]));
+    g.add(mesh(BOX, trim, [x, 1.5, 2.06], [0.05, 0.7, 0.03]));
+    for (const sx of [-0.62, 0.62]) g.add(mesh(BOX, toon('#2a6bd1'), [x + sx, 1.5, 2.04], [0.22, 0.9, 0.05]));
+    g.add(mesh(BOX, wood, [x, 0.98, 2.15], [0.9, 0.18, 0.25]));
+    for (let k = 0; k < 4; k++) g.add(mesh(SPH_LO, toon(['#ff6b9a', '#ffd23f', '#ff8a2a', '#c86bff'][k]), [x - 0.3 + k * 0.2, 1.12, 2.15], [0.07, 0.07, 0.07]));
+  }
+  // ---- porch ----
+  g.add(mesh(BOX, deck, [0, 0.05, 3.2], [5.6, 0.2, 2.4]));
+  for (let i = 0; i < 11; i++) g.add(mesh(BOX, toon(i % 2 ? '#b07a45' : '#c08a52'), [-2.5 + i * 0.5, 0.16, 3.2], [0.46, 0.02, 2.4]));
+  g.add(mesh(BOX, deck, [0, -0.3, 4.8], [2.0, 0.2, 0.8])); // step
+  g.add(mesh(BOX, deck, [0, -0.65, 5.4], [2.0, 0.2, 0.6])); // lower step
+  for (const x of [-2.65, 2.65]) {
+    g.add(mesh(BOX, wood, [x, 1.35, 4.25], [0.18, 2.6, 0.18])); // posts
+    g.add(mesh(BOX, wood, [x, 0.75, 3.2], [0.08, 0.08, 2.2])); // side rail
+    for (let z = 2.3; z < 4.2; z += 0.35) g.add(mesh(BOX, wood, [x, 0.45, z], [0.06, 0.55, 0.06]));
+  }
+  for (const x of [-1.85, 1.85]) { g.add(mesh(BOX, wood, [x, 0.75, 4.25], [1.6, 0.08, 0.08])); for (let k = -0.6; k <= 0.6; k += 0.3) g.add(mesh(BOX, wood, [x + k, 0.45, 4.25], [0.06, 0.55, 0.06])); }
+  const awn = mesh(BOX, toon('#ffffff'), [0, 2.75, 3.25], [5.8, 0.1, 2.5], [0.18, 0, 0]); g.add(awn);
+  for (let i = 0; i < 6; i++) g.add(mesh(BOX, toon('#e0503c'), [-2.42 + i * 0.97, 2.76, 3.25], [0.48, 0.12, 2.52], [0.18, 0, 0]));
+  // scalloped awning edge
+  for (let i = 0; i < 12; i++) g.add(mesh(SPH_LO, toon(i % 2 ? '#ffffff' : '#e0503c'), [-2.75 + i * 0.5, 2.5, 4.46], [0.25, 0.12, 0.04]));
+  // hanging lantern + hanging fish sign
+  g.add(mesh(CYL, dark, [-2.0, 2.35, 4.0], [0.01, 0.3, 0.01]));
+  g.add(mesh(BOX, toon('#ffe27a', { emissive: '#ffb000', emissiveIntensity: 0.6 }), [-2.0, 2.1, 4.0], [0.2, 0.25, 0.2]));
+  const fishSign = new THREE.Group(); fishSign.position.set(1.6, 2.1, 4.1);
+  fishSign.add(mesh(SPH, toon('#4fb3ff'), [0, 0, 0], [0.45, 0.2, 0.06]));
+  fishSign.add(mesh(CONE, toon('#2a6bd1'), [-0.5, 0, 0], [0.15, 0.25, 0.05], [0, 0, Math.PI / 2]));
+  fishSign.add(mesh(SPH_LO, toon('#fff'), [0.28, 0.05, 0.05], [0.05, 0.05, 0.03]));
+  for (const x of [-0.2, 0.2]) fishSign.add(mesh(CYL, dark, [x, 0.3, 0], [0.01, 0.3, 0.01]));
+  g.add(fishSign);
+  // counter on the porch with tackle on it
+  g.add(mesh(BOX, toon('#c98a4a'), [-1.0, 0.65, 2.9], [2.0, 1.0, 0.7]));
+  g.add(mesh(BOX, toon('#e8d3a8'), [-1.0, 1.17, 2.9], [2.1, 0.06, 0.8]));
+  g.add(mesh(BOX, toon('#3fa04a'), [-1.5, 1.27, 2.9], [0.4, 0.15, 0.3])); // tackle box
+  g.add(mesh(CYL, toon('#c96a3a'), [-0.6, 1.28, 2.85], [0.12, 0.16, 0.12])); // worm can
+  g.add(mesh(CYL, toon('#ffd23f'), [-0.2, 1.22, 3.0], [0.1, 0.05, 0.1])); // coin pile
+  // barrels, crates, rods leaning, buoys, rocking chair
+  for (const [x, z] of [[2.2, 2.55], [2.2, 3.15]]) { g.add(mesh(CYL, wood, [x, 0.6, z], [0.28, 0.8, 0.28])); g.add(mesh(CYL, dark, [x, 0.6, z], [0.29, 0.06, 0.29])); }
+  g.add(mesh(BOX, toon('#c9a06b'), [3.3, -0.2, 1.2], [0.7, 0.7, 0.7]));
+  g.add(mesh(BOX, toon('#b88f5a'), [3.25, 0.45, 1.25], [0.6, 0.6, 0.6], [0, 0.4, 0]));
+  for (let i = 0; i < 3; i++) g.add(mesh(CYL, toon(['#c9b24a', '#3f9be0', '#8a5a2b'][i]), [-2.35 + i * 0.12, 1.3, 2.15], [0.015, 2.2, 0.015], [-0.15, 0, 0.05 * i]));
+  for (const [x, y] of [[-2.55, 1.9], [2.55, 2.2]]) g.add(mesh(SPH_LO, toon('#ff6b6b'), [x, y, 2.1], [0.16, 0.2, 0.08]));
+  g.add(mesh(BOX, wood, [1.0, 0.45, 3.4], [0.6, 0.08, 0.6]));
+  g.add(mesh(BOX, wood, [1.0, 0.8, 3.15], [0.6, 0.7, 0.06], [-0.15, 0, 0]));
+  // fishing net on the side wall
+  for (let i = 0; i < 6; i++) g.add(mesh(BOX, toon('#d9cfb0'), [-2.52, 1.1 + i * 0.25, 0], [0.02, 0.02, 2.2]));
+  for (let i = 0; i < 9; i++) g.add(mesh(BOX, toon('#d9cfb0'), [-2.52, 1.7, -1 + i * 0.25], [0.02, 1.3, 0.02]));
   const sign = textSign([label, 'Rods · Reels · Bait · Lures'], 3.6, 1.0, '#2a6bd1');
   sign.position.set(0, 3.25, 2.25); g.add(sign);
-  const crab = buildCrabKeeper(); crab.position.set(-0.8, 1.2, 3.0); crab.scale.setScalar(0.8); g.add(crab);
+  const crab = buildCrabKeeper(); crab.position.set(-1.0, 1.25, 2.9); crab.scale.setScalar(0.75); g.add(crab);
   g.userData.npc = crab;
-  // giant fish on the roof
+  return g;
+}
+
+function buildTank() {
+  const g = new THREE.Group();
+  const wood = toon('#8a5a2b');
+  g.add(mesh(BOX, toon('#9a6738'), [0, -0.6, 0], [4.8, 1.6, 2.2]));
+  g.add(mesh(BOX, wood, [0, 0.5, 0], [4.6, 1.0, 2.0]));
+  for (const x of [-1.5, 0, 1.5]) g.add(mesh(BOX, toon('#6b4424'), [x, 0.5, 1.01], [1.3, 0.8, 0.04]));
+  // sand, rocks, plants, castle
+  g.add(mesh(BOX, toon('#f2dca0'), [0, 1.1, 0], [4.3, 0.2, 1.7]));
+  for (let i = 0; i < 7; i++) g.add(mesh(CONE, toon(i % 2 ? '#3fbf5a' : '#2e9a48'), [-1.9 + i * 0.6, 1.5, -0.5 + (i % 3) * 0.3], [0.08, 0.7 + (i % 3) * 0.25, 0.08]));
+  g.add(mesh(BOX, toon('#c9b8a0'), [1.4, 1.45, -0.3], [0.5, 0.5, 0.5]));
+  for (const [x, z] of [[1.2, -0.5], [1.6, -0.5], [1.2, -0.1], [1.6, -0.1]]) g.add(mesh(CYL, toon('#c9b8a0'), [x, 1.8, z], [0.1, 0.35, 0.1]));
+  g.add(mesh(SPH_LO, toon('#8f8f8f'), [-1.2, 1.25, 0.3], [0.3, 0.2, 0.25]));
+  // water + glass + frame
+  const water = mesh(BOX, new THREE.MeshBasicMaterial({ color: '#5ad0f0', transparent: true, opacity: 0.25, depthWrite: false }), [0, 2.05, 0], [4.3, 1.7, 1.7]);
+  water.renderOrder = 3; water.castShadow = false; g.add(water);
+  const frame = toon('#2a3340');
+  for (const x of [-2.2, 2.2]) for (const z of [-0.88, 0.88]) g.add(mesh(BOX, frame, [x, 2.05, z], [0.08, 2.0, 0.08]));
+  for (const y of [1.05, 3.05]) for (const z of [-0.88, 0.88]) g.add(mesh(BOX, frame, [0, y, z], [4.48, 0.08, 0.08]));
+  for (const y of [1.05, 3.05]) for (const x of [-2.2, 2.2]) g.add(mesh(BOX, frame, [x, y, 0], [0.08, 0.08, 1.84]));
+  // bubbles
+  const bubbles = new THREE.Group();
+  for (let i = 0; i < 14; i++) { const b = mesh(SPH_LO, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 }), [-1.8 + Math.random() * 0.3, 1.2 + Math.random() * 1.7, Math.random() * 0.4 - 0.2], [0.04, 0.04, 0.04]); b.castShadow = false; bubbles.add(b); }
+  g.add(bubbles);
+  const sign = textSign(['FISH TANK', 'Your fish earn money here!'], 2.8, 0.8, '#1f8a9a');
+  sign.position.set(0, 3.6, 0.9); g.add(sign);
+  const swim = new THREE.Group(); swim.position.set(0, 2.05, 0); g.add(swim);
+  g.userData = { swim, bubbles };
   return g;
 }
 
@@ -245,6 +334,30 @@ export class World {
       return [x, z, Math.max(h, 0.3) + yoff];
     };
 
+    const addShopColliders = (shop, sx, sz, sy, flat = false) => {
+      I.animated.push(shop.userData.npc);
+      const f = [Math.sin(shop.rotation.y), Math.cos(shop.rotation.y)];
+      const ang = Math.atan2(f[1], f[0]);
+      I.colliders.push({ x: sx - f[0] * 0.3, z: sz - f[1] * 0.3, r: 2.6 });
+      I.colliders.push({ x: sx - f[0] * 0.3 + f[1] * 1.6, z: sz - f[1] * 0.3 - f[0] * 1.6, r: 1.6 });
+      I.colliders.push({ x: sx - f[0] * 0.3 - f[1] * 1.6, z: sz - f[1] * 0.3 + f[0] * 1.6, r: 1.6 });
+      // walkable porch + steps
+      I.platforms.push(platform(sx + f[0] * 3.2, sz + f[1] * 3.2, ang, 2.4, 5.6, sy + 0.17));
+      if (!flat) {
+        I.platforms.push(platform(sx + f[0] * 4.8, sz + f[1] * 4.8, ang, 0.8, 2.0, sy - 0.2));
+        I.platforms.push(platform(sx + f[0] * 5.4, sz + f[1] * 5.4, ang, 0.6, 2.0, sy - 0.55));
+      }
+      I.interacts.push({ type: 'shop', x: sx + f[0] * 3.4, z: sz + f[1] * 3.4, r: 3.0, label: 'Open the Tackle Shop' });
+    };
+    const addTank = (tank, tx, tz) => {
+      I.tank = tank;
+      I.animated.push(tank);
+      I.colliders.push({ x: tx, z: tz, r: 1.6 });
+      const tf = [Math.sin(tank.rotation.y), Math.cos(tank.rotation.y)];
+      for (const s of [-1.6, 1.6]) I.colliders.push({ x: tx + tf[1] * s, z: tz - tf[0] * s, r: 1.1 });
+      I.interacts.push({ type: 'tank', x: tx + tf[0] * 2.4, z: tz + tf[1] * 2.4, r: 2.8, label: 'Open your Fish Tank' });
+    };
+
     // ---- shared layout ----
     const deep = def.land === 'deep';
     if (deep) {
@@ -258,9 +371,10 @@ export class World {
       g.add(mesh(CYL, toon('#c94c4c'), [8, 9, -8], [0.6, 14, 0.6]));
       g.add(mesh(SPH, new THREE.MeshBasicMaterial({ color: '#ff5a5a' }), [8, 16.3, -8], [0.6, 0.6, 0.6]));
       const lamp = new THREE.PointLight('#ffd27a', 40, 40); lamp.position.set(0, 8, 0); g.add(lamp);
-      const shop = buildShop('ABYSS TACKLE'); shop.position.set(-12, 2.2 + 0.9, -12); shop.rotation.y = Math.PI / 4; g.add(shop); I.animated.push(shop.userData.npc);
-      I.colliders.push({ x: -12, z: -12, r: 3.3 });
-      I.interacts.push({ type: 'shop', x: -12 + 2.3, z: -12 + 2.3, r: 3.2, label: 'Open the Tackle Shop' });
+      const shop = buildShop('ABYSS TACKLE'); shop.position.set(-13, 2.2 + 0.9, -13); shop.rotation.y = Math.PI / 4; g.add(shop);
+      addShopColliders(shop, -13, -13, 3.1);
+      const tank = buildTank(); tank.position.set(-17, 2.2 + 0.6, 6); tank.rotation.y = Math.PI / 2; g.add(tank);
+      addTank(tank, -17, 6);
       const mk = buildMarket(); mk.position.set(12, 2.2 + 0.6, -12); mk.rotation.y = -Math.PI / 4; g.add(mk); I.animated.push(...mk.userData.birds);
       I.colliders.push({ x: 12, z: -12, r: 2.3 });
       I.interacts.push({ type: 'market', x: 12 - 1.5, z: -12 + 1.5, r: 3.2, label: 'Sell fish to the Birds' });
@@ -271,11 +385,13 @@ export class World {
     } else {
       const shopAng = 1.15, mkAng = -0.55, ferryAng = 2.4, dockAng = 0.3, rockAng = -2.3;
       const shop = buildShop(def.id === 'starter' ? 'BAIT & TACKLE' : def.id === 'frost' ? 'ICE TACKLE' : 'CLIFF TACKLE');
-      const [sx, sz] = place(shop, shopAng, 0.62, true, 0.9);
-      I.animated.push(shop.userData.npc);
-      I.colliders.push({ x: sx, z: sz, r: 3.3 });
-      const fwd = new THREE.Vector3(Math.sin(shop.rotation.y), 0, Math.cos(shop.rotation.y));
-      I.interacts.push({ type: 'shop', x: sx + fwd.x * 4, z: sz + fwd.z * 4, r: 3.2, label: 'Open the Tackle Shop' });
+      const [sx, sz, sy] = place(shop, shopAng, 0.62, true, 0.9);
+      addShopColliders(shop, sx, sz, sy);
+
+      const tank = buildTank();
+      const [tx, tz] = place(tank, shopAng + 0.32, 0.6, false, 0.6);
+      tank.rotation.y = Math.atan2(-tx, -tz); // glass faces the island centre
+      addTank(tank, tx, tz);
 
       const mk = buildMarket();
       const [mx, mz] = place(mk, mkAng, 0.8, false, 0.6);
@@ -299,13 +415,23 @@ export class World {
 
       // Rocky fishing spot: stepping stones out into the water
       const rockCol = def.land === 'snow' ? '#9aa6b0' : def.land === 'rocky' ? '#7d776e' : '#9a9a9a';
-      for (let i = 0; i < 6; i++) {
-        const t = 0.95 + i * 0.07, a = rockAng + (rng() - 0.5) * 0.08;
-        const R2 = islandRadiusAt(def, a) * t;
-        const x = Math.cos(a) * R2, z = Math.sin(a) * R2;
-        const r = mesh(new THREE.CylinderGeometry(1.5, 2.1, 8, 7), toon(rockCol), [x, -3.2 + 0.2 * rng(), z], [1, 1, 1], [0, rng() * 3, 0]);
+      const nStones = 9, Rr = islandRadiusAt(def, rockAng);
+      for (let i = 0; i < nStones; i++) {
+        const last = i === nStones - 1;
+        const a = rockAng + Math.sin(i * 1.7) * 0.025;
+        const d = Rr * 0.92 + i * 2.2 + (last ? 1.2 : 0);
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        const top = 0.75 + Math.sin(i * 2.3) * 0.12 + (last ? 0.2 : 0);
+        const rad = last ? 2.6 : 1.55;
+        const r = mesh(new THREE.CylinderGeometry(rad, rad + 0.7, 10, 7), toon(rockCol), [x, top - 5, z], [1, 1, 1], [0, rng() * 3, 0]);
         r.receiveShadow = true; g.add(r);
-        I.platforms.push(platform(x, z, 0, 2.6, 2.6, 0.8));
+        I.platforms.push(circlePlat(x, z, rad - 0.05, top));
+        if (last) {
+          g.add(mesh(CYL, toon('#6b4424'), [x, top + 1.3, z], [0.06, 2.6, 0.06]));
+          const flag = mesh(BOX, toon('#ff6b6b'), [x + 0.45, top + 2.3, z], [0.8, 0.5, 0.03]); g.add(flag);
+          g.add(mesh(BOX, toon('#8a5a2b'), [x - 1, top + 0.25, z + 0.6], [1.2, 0.35, 0.5])); // a little bench
+          for (let k = 0; k < 4; k++) { const sh = mesh(SPH_LO, toon('#9fd8f0'), [x + Math.cos(k) * 1.8, top + 0.03, z + Math.sin(k) * 1.8], [0.15, 0.06, 0.15]); g.add(sh); }
+        }
       }
       const sign = textSign(['ROCKY POINT', 'Big fish lurk here'], 2.4, 0.8, '#555');
       const [rx, rz, rh] = landPoint(def, rockAng, 0.86);
@@ -330,9 +456,15 @@ export class World {
         if (busy(x, z)) continue;
         const r = buildRock(rng, rockCol);
         const s = def.land === 'rocky' ? 1 + rng() * 2.5 : 0.5 + rng();
+        if (def.land !== 'rocky') r.scale.y *= 0.8;
         r.scale.multiplyScalar(s);
         r.position.set(x, h, z); g.add(r);
-        if (h > -0.5) I.colliders.push({ x, z, r: s * 1.1 });
+        if (h > -0.5) {
+          const rad = Math.min(r.scale.x, r.scale.z) * 0.8;
+          const top = h + r.scale.y * 0.82;
+          I.colliders.push({ x, z, r: rad, top });
+          I.platforms.push(circlePlat(x, z, rad * 0.9, top));
+        }
       }
       if (def.id === 'starter') {
         // beach umbrella + campfire for charm
@@ -380,6 +512,8 @@ export class World {
     for (const c of this.clouds.children) { c.position.x += c.userData.speed * dt; }
     for (const I of Object.values(this.islands)) for (const a of I.animated) {
       if (a.userData.head) a.userData.head.rotation.x = Math.sin(t * 2 + a.position.x) * 0.15;
+      if (a.userData.pouch) a.userData.pouch.scale.y = 0.13 * (1 + 0.18 * Math.sin(t * 5));
+      if (a.userData.bubbles) { for (const b of a.userData.bubbles.children) { b.position.y += dt * 0.6; if (b.position.y > 2.9) b.position.y = 1.2; } continue; }
       a.position.y += Math.sin(t * 3 + a.position.x * 3) * 0.002;
     }
   }

@@ -39,7 +39,7 @@ export class UI {
   refreshAll() {
     const g = this.g;
     $('wallet').innerHTML = `<span class="coin">🪙</span> ${fmtMoney(g.w.money)} <small>team wallet</small>`;
-    $('storage').innerHTML = `🐟 ${g.profile.inv.length}/${g.storageMax()} fish · 🐠 ${g.profile.pets.length}/${g.petMax()} pets`;
+    $('storage').innerHTML = `🐟 ${g.profile.inv.length}/${g.storageMax()} fish · 🐠 ${g.profile.pets.length}/${g.petMax()} in tank`;
     $('gearline').innerHTML = ['rod', 'reel', 'bait', 'lure'].map((c) => esc(g.gear(c).name)).join(' · ');
     this.refreshPlayers();
     if (this.current) this.render(this.current);
@@ -119,7 +119,6 @@ export class UI {
     const el = $('catch');
     if (!f) { el.style.display = 'none'; return; }
     const r = RARITIES[sp.rarity];
-    const pet = f.variant !== 'normal';
     const L = fishLength(sp, f.kg);
     el.style.display = 'block';
     el.style.borderColor = f.variant === 'golden' ? '#ffd23f' : r.color;
@@ -132,7 +131,7 @@ export class UI {
       <div class="cbtns">
         <button data-act="catch" data-v="keep"><b>E</b> Keep</button>
         <button data-act="catch" data-v="release"><b>Q</b> Release</button>
-        ${pet ? `<button data-act="catch" data-v="pet" class="petbtn"><b>G</b> Keep as Pet (+${fmtMoney(petIncome(f))}/${PET_INCOME_INTERVAL}s)</button>` : ''}
+        <button data-act="catch" data-v="pet" class="petbtn"><b>G</b> Put in Fish Tank (+${fmtMoney(petIncome(f))}/${PET_INCOME_INTERVAL}s) · ${this.g.profile.pets.length}/${this.g.petMax()}</button>
       </div>`;
     el.onclick = (e) => this.onPanelClick(e);
   }
@@ -244,15 +243,27 @@ export class UI {
         h += `<div class="card ${here ? 'cur' : ''}"><div class="cname">${un ? '' : '🔒 '}${esc(isl.name)}</div><div class="cd">${esc(isl.blurb)}</div><div class="cst">${species} species</div>${btn}</div>`;
       }
       h += '</div>';
-    } else if (type === 'inv') {
-      h += head('🎒 Your Bag', `Storage: ${g.profile.inv.length}/${g.storageMax()} · Pets: ${g.profile.pets.length}/${g.petMax()}`) + wallet;
-      h += `<h3>Pets</h3><div class="psub">Shiny & Golden fish can be pets. They float around you and earn money for the team every ${PET_INCOME_INTERVAL}s.</div>`;
-      if (!g.profile.pets.length) h += `<div class="empty">No pets yet. Catch a Shiny or Golden fish!</div>`;
+    } else if (type === 'tank') {
+      const inc = g.profile.pets.reduce((t, f) => t + petIncome(f), 0);
+      h += head('🐠 Your Fish Tank', `${g.profile.pets.length}/${g.petMax()} fish · earning <b>${fmtMoney(inc)}</b> every ${PET_INCOME_INTERVAL}s for the team${g.has('petbowl') ? '' : ' · buy the <b>Giant Fish Tank</b> at the shop for 10 slots'}`) + wallet;
+      h += `<div class="psub">Any fish can live here! Your tank fish swim in the tank on every island (with your crew's fish too). Bigger, rarer, Shiny and Golden fish earn more.</div>`;
+      h += `<h3>In the tank</h3>`;
+      if (!g.profile.pets.length) h += `<div class="empty">Your tank is empty. Add a fish from your bag below!</div>`;
       else {
         h += '<div class="list">';
-        for (const f of g.profile.pets) h += `<div class="row"><div class="rn">🐠 ${fishName(f)} <small>${fmtKg(f.kg)} · +${fmtMoney(petIncome(f))}/${PET_INCOME_INTERVAL}s</small></div><button data-act="unpet" data-v="${f.uid}">Move to storage</button></div>`;
+        for (const f of g.profile.pets) h += `<div class="row"><div class="rn">🐠 ${fishName(f)} ${rarityTag(FISH_BY_ID[f.sp])} <small>${fmtKg(f.kg)} · +${fmtMoney(petIncome(f))}/${PET_INCOME_INTERVAL}s</small></div><button data-act="unpet" data-v="${f.uid}">Take out</button></div>`;
         h += '</div>';
       }
+      h += `<h3>From your bag</h3>`;
+      if (!g.profile.inv.length) h += `<div class="empty">Your bag is empty. Go catch something!</div>`;
+      else {
+        h += '<div class="list">';
+        for (const f of [...g.profile.inv].sort((a, b) => b.value - a.value)) h += `<div class="row"><div class="rn">${fishName(f)} ${rarityTag(FISH_BY_ID[f.sp])} <small>${fmtKg(f.kg)} · would earn +${fmtMoney(petIncome(f))}/${PET_INCOME_INTERVAL}s</small></div><button data-act="topet" data-v="${f.uid}" class="${g.profile.pets.length < g.petMax() ? 'buy' : 'cant'}">Put in tank</button></div>`;
+        h += '</div>';
+      }
+    } else if (type === 'inv') {
+      h += head('🎒 Your Bag', `Storage: ${g.profile.inv.length}/${g.storageMax()} · Fish Tank: ${g.profile.pets.length}/${g.petMax()}`) + wallet;
+      h += `<div class="psub">Tip: any fish can go in your <b>Fish Tank</b> (there's one on every island). Tank fish earn the team money every ${PET_INCOME_INTERVAL}s — and rare, Shiny and Golden fish earn the most!</div>`;
       h += `<h3>Fish</h3>`;
       if (!g.profile.inv.length) h += `<div class="empty">Empty. The fish are laughing at you.</div>`;
       else {
@@ -260,7 +271,7 @@ export class UI {
         for (const f of [...g.profile.inv].sort((a, b) => b.value - a.value)) {
           const sp = FISH_BY_ID[f.sp];
           h += `<div class="row"><div class="rn">${fishName(f)} ${rarityTag(sp)} <small>${fmtKg(f.kg)} · ${fmtMoney(f.value)}</small></div>
-          ${f.variant !== 'normal' ? `<button data-act="topet" data-v="${f.uid}">Make pet</button>` : ''}
+          <button data-act="topet" data-v="${f.uid}">To tank</button>
           <button data-act="release" data-v="${f.uid}">Release</button></div>`;
         }
         h += '</div>';
@@ -310,7 +321,7 @@ export class UI {
       case 'catch': g.resolveCatch(v); break;
       case 'release': { const i = g.profile.inv.findIndex((f) => f.uid === +v); if (i >= 0) g.profile.inv.splice(i, 1); g.saveProfile(); this.refreshAll(); break; }
       case 'topet': {
-        if (g.profile.pets.length >= g.petMax()) { this.toast('Pet bowl full!'); break; }
+        if (g.profile.pets.length >= g.petMax()) { this.toast(`Your fish tank is full (${g.petMax()} max)!`); break; }
         const i = g.profile.inv.findIndex((f) => f.uid === +v);
         if (i >= 0) g.profile.pets.push(...g.profile.inv.splice(i, 1));
         g.saveProfile(); this.refreshAll(); break;

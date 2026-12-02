@@ -125,7 +125,6 @@ export class Game {
     this.snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 0.12, transparent: true, opacity: 0.85 }));
     this.snow.visible = false;
     this.scene.add(this.snow);
-    this.pets = [];
   }
 
   makeBobber() {
@@ -241,7 +240,7 @@ export class Game {
   gear(cat) { return GEAR_BY_ID[this.profile.eq[cat]]; }
   has(id) { return !!this.profile.owned[id]; }
   storageMax() { return this.gear('storage').slots; }
-  petMax() { return this.has('petbowl') ? 6 : 3; }
+  petMax() { return this.has('petbowl') ? 10 : 4; }
   saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(this.profile)); } catch {} }
   luck() { return this.gear('lure').luck + this.gear('bait').rare * 0.3; }
 
@@ -450,13 +449,11 @@ export class Game {
     if (!f) return;
     const sp = FISH_BY_ID[f.sp];
     if (action === 'pet') {
-      if (f.variant === 'normal') { this.ui.toast('Only Shiny or Golden fish can become pets!'); sfx.error(); return; }
-      if (this.profile.pets.length >= this.petMax()) { this.ui.toast(`Your pet bowl is full (${this.petMax()} max).`); sfx.error(); return; }
+      if (this.profile.pets.length >= this.petMax()) { this.ui.toast(`Your fish tank is full (${this.petMax()} max). Open the tank on the island to make room.`); sfx.error(); return; }
       this.profile.pets.push(f);
-      this.ui.toast(`${sp.name} is now your pet! It earns ${fmtMoney(petIncome(f))} every ${PET_INCOME_INTERVAL}s.`);
-      this.rebuildPets();
+      this.ui.toast(`${sp.name} went into your Fish Tank! It earns ${fmtMoney(petIncome(f))} every ${PET_INCOME_INTERVAL}s.`);
     } else if (action === 'keep') {
-      if (this.profile.inv.length >= this.storageMax()) { this.ui.toast('Storage is full! Release it (Q) or make it a pet (G).'); sfx.error(); return; }
+      if (this.profile.inv.length >= this.storageMax()) { this.ui.toast('Storage is full! Release it (Q) or put it in your tank (G).'); sfx.error(); return; }
       this.profile.inv.push(f);
     } else {
       this.ui.toast(`You released the ${sp.name}. It looks grateful. Kind of.`);
@@ -464,7 +461,10 @@ export class Game {
     this.pendingCatch = null;
     this.saveProfile();
     this.ui.catchCard(null);
-    this.showT = 2.5;
+    // put the fish away immediately (no more floating fish)
+    this.showT = 0;
+    this.show = null;
+    this.heldFish.clear();
     this.ui.refreshAll();
   }
 
@@ -576,16 +576,28 @@ export class Game {
     const accel = this.onGround ? 14 : 4;
     this.vel.x += (mv.x - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (mv.z - this.vel.z) * Math.min(1, accel * dt);
-    if (k[' '] && this.onGround && !frozen) { this.vel.y = 8; this.onGround = false; }
+    if (k[' '] && this.onGround && !frozen) { this.vel.y = 9; this.onGround = false; }
     this.vel.y -= 25 * dt;
 
     const I = this.island;
+    const here = this.world.groundAt(this.pos.x, this.pos.z, I);
+    const inDeep = !here.onPlat && here.h < -1.1;
+    const airborne = this.pos.y > here.h + 0.25;
     const tryMove = (nx, nz) => {
       const g = this.world.groundAt(nx, nz, I);
-      if (!g.onPlat && g.h < -1.1) return false; // too deep to wade
-      if (g.h > this.pos.y + 0.9) return false; // wall/cliff
       const lx = nx - I.def.origin[0], lz = nz - I.def.origin[1];
-      for (const c of I.colliders) if (Math.hypot(lx - c.x, lz - c.z) < c.r + 0.35) return false;
+      if (!g.onPlat && g.h < -1.1) {
+        // too deep to wade — but you can jump across gaps, and swim back if you fall in
+        if (!airborne && !inDeep) return false;
+        if (Math.hypot(lx, lz) > I.def.radius * 2.2) return false;
+      }
+      if (g.h > this.pos.y + 0.9) return false; // wall/cliff
+      for (const c of I.colliders) {
+        if (Math.hypot(lx - c.x, lz - c.z) < c.r + 0.35) {
+          if (c.top != null && this.pos.y >= c.top - 0.5) continue; // jumped high enough to clear it
+          return false;
+        }
+      }
       return true;
     };
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
@@ -747,28 +759,37 @@ export class Game {
       }
       r.held.rotation.y = this.t;
       r.held.children.forEach((c) => animateFish(c, this.t));
-      const pk = JSON.stringify(s.pets || []);
-      if (pk !== r.petKey) {
-        r.petKey = pk;
-        for (const p of r.pets) this.scene.remove(p);
-        r.pets = (s.pets || []).map(([spid, variant]) => { const m = buildFish(FISH_BY_ID[spid], variant); m.scale.setScalar(0.35); this.scene.add(m); return m; });
-      }
-      this.orbitPets(r.pets, r.pos, dt);
     }
   }
 
-  rebuildPets() {
-    for (const p of this.pets) this.scene.remove(p);
-    this.pets = this.profile.pets.map((f) => { const m = buildFish(FISH_BY_ID[f.sp], f.variant); m.scale.setScalar(0.35); this.scene.add(m); return m; });
-  }
-  orbitPets(pets, center, dt) {
-    pets.forEach((m, i) => {
-      const a = this.t * 0.8 + (i / pets.length) * Math.PI * 2;
-      const tx = center.x + Math.cos(a) * 1.4, tz = center.z + Math.sin(a) * 1.4, ty = center.y + 1.3 + Math.sin(this.t * 2 + i) * 0.2;
-      m.position.set(tx, ty, tz);
-      m.rotation.y = -a - Math.PI / 2;
-      animateFish(m, this.t + i);
-    });
+  // Everyone's tank fish swim together in the Fish Tank on whichever island you're on
+  updateTank(dt) {
+    const tank = this.island.tank;
+    if (!tank) return;
+    const swim = tank.userData.swim;
+    const lists = [this.profile.pets.map((p) => [p.sp, p.variant])];
+    for (const r of this.remotes.values()) if (r.s && r.s.pets) lists.push(r.s.pets);
+    const key = this.island.def.id + JSON.stringify(lists);
+    if (key !== this.tankKey) {
+      this.tankKey = key;
+      swim.clear();
+      lists.flat().slice(0, 40).forEach(([spid, variant], i) => {
+        const sp = FISH_BY_ID[spid]; if (!sp) return;
+        const m = buildFish(sp, variant);
+        m.scale.setScalar(Math.max(0.28, Math.min(0.75, sp.size * 0.55)));
+        m.traverse((o) => { o.castShadow = false; });
+        m.userData.tank = { ph: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.4, y: -0.45 + Math.random() * 0.9, z: -0.5 + Math.random() * 1.0 };
+        swim.add(m);
+      });
+    }
+    for (const m of swim.children) {
+      const d = m.userData.tank;
+      const a = this.t * d.sp + d.ph;
+      m.position.set(Math.sin(a) * 1.65, d.y + Math.sin(this.t * 1.3 + d.ph) * 0.08, d.z + Math.sin(a * 0.7) * 0.15);
+      const want = Math.cos(a) > 0 ? 0 : Math.PI;
+      m.rotation.y += (want - m.rotation.y) * Math.min(1, dt * 4);
+      animateFish(m, this.t + d.ph);
+    }
   }
 
   sendState() {
@@ -781,7 +802,7 @@ export class Game {
     }
     this.net.toHost({
       t: 'p',
-      s: { x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), z: +this.pos.z.toFixed(2), yaw: +this.yaw.toFixed(3), isl: this.island.def.id, c: cs, show: this.showT > 0 ? this.show : null, pets: this.profile.pets.slice(0, 6).map((p) => [p.sp, p.variant]) },
+      s: { x: +this.pos.x.toFixed(2), y: +this.pos.y.toFixed(2), z: +this.pos.z.toFixed(2), yaw: +this.yaw.toFixed(3), isl: this.island.def.id, c: cs, show: this.showT > 0 ? this.show : null, pets: this.profile.pets.slice(0, 10).map((p) => [p.sp, p.variant]) },
     });
   }
 
@@ -797,8 +818,7 @@ export class Game {
     this.updateRemotes(dt);
     this.world.update(dt, this.t);
 
-    if (this.pets.length !== this.profile.pets.length) this.rebuildPets();
-    this.orbitPets(this.pets, this.pos, dt);
+    this.updateTank(dt);
     this.petT += dt;
     if (this.petT >= PET_INCOME_INTERVAL) {
       this.petT = 0;

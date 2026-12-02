@@ -38,6 +38,17 @@ export const FISH = [
   { id: 'chonk', name: 'The Chonk', island: 'starter', rarity: 'legendary', kg: [60, 260], value: 2600, strength: 2.4, size: 3.2,
     shape: 'chonk', colors: ['#8fa86b', '#e9e2b8', '#5d7343'], desc: 'An absolute unit. Has never once skipped a meal. Or a second meal.' },
 
+  { id: 'jelly_belly', name: 'Jelly Belly', island: 'starter', rarity: 'common', kg: [0.3, 1.2], value: 14, strength: 0.25, size: 0.5,
+    shape: 'jelly', colors: ['#ff9ad5', '#ffd1ec', '#ff5fb8'], desc: 'Wobbly. Squishy. Mildly stingy. 10/10 would boop.' },
+  { id: 'smoochfish', name: 'Smoochfish', island: 'starter', rarity: 'common', kg: [0.4, 1.5], value: 15, strength: 0.3, size: 0.5,
+    shape: 'fish', colors: ['#ffb347', '#ffe0b0', '#ff7a3a'], extras: ['lips'], desc: 'It just wants a smooch. It will not take no for an answer.' },
+  { id: 'cool_tuna', name: 'Cool Tuna', island: 'starter', rarity: 'uncommon', kg: [2, 8], value: 55, strength: 0.6, size: 0.9,
+    shape: 'fish', colors: ['#3d5a99', '#c9d6f0', '#26386b'], extras: ['sunglasses'], desc: 'Too cool for your bait. Bites anyway.' },
+  { id: 'flat_soda', name: 'Flat Soda Can', island: 'starter', rarity: 'junk', kg: [0.1, 0.4], value: 4, strength: 0.1, size: 0.25,
+    shape: 'can', colors: ['#e2312f', '#ffffff', '#c0c6cc'], desc: 'Still fizzing. Somehow. Do not drink.' },
+  { id: 'pancake_ray', name: 'Pancake Ray', island: 'starter', rarity: 'rare', kg: [4, 25], value: 230, strength: 0.95, size: 1.4,
+    shape: 'ray', colors: ['#c9a06b', '#f2e2c4', '#8a6a3f'], desc: 'Flat as a pancake. Twice as syrupy. Serve with butter.' },
+
   // ---------------- Frosty Lake ----------------
   { id: 'brrrout', name: 'Brrrout', island: 'frost', rarity: 'common', kg: [0.5, 3], value: 26, strength: 0.4, size: 0.6,
     shape: 'fish', colors: ['#9fb7c9', '#f0f6fa', '#d46a8a'], extras: ['scarf'], desc: 'Wears a tiny scarf. Still freezing.' },
@@ -53,6 +64,13 @@ export const FISH = [
     shape: 'eel', colors: ['#7ad0ff', '#ff7ad9', '#3d8fd1'], desc: 'Looking at it directly gives you a headache.' },
   { id: 'chonksicle', name: 'Chonksicle', island: 'frost', rarity: 'legendary', kg: [100, 400], value: 6200, strength: 2.9, size: 3.8,
     shape: 'chonk', colors: ['#b8e4ff', '#ffffff', '#7fb8e0'], extras: ['icecap'], desc: 'The Chonk\'s frosty cousin. Even chonkier. Somehow.' },
+
+  { id: 'tuxedo_trout', name: 'Tuxedo Trout', island: 'frost', rarity: 'common', kg: [0.5, 2.5], value: 28, strength: 0.4, size: 0.6,
+    shape: 'fish', colors: ['#222833', '#ffffff', '#111111'], extras: ['bowtie'], desc: 'Dressed for a fancy dinner. Is, unfortunately, the dinner.' },
+  { id: 'freezer_jelly', name: 'Freezer Jelly', island: 'frost', rarity: 'uncommon', kg: [1, 3], value: 90, strength: 0.55, size: 0.7,
+    shape: 'jelly', colors: ['#9fe3ff', '#e8f9ff', '#5ac8f0'], desc: 'Accidentally invented the slushie.' },
+  { id: 'narwhal_jr', name: 'Narwhal Jr.', island: 'frost', rarity: 'rare', kg: [20, 60], value: 680, strength: 1.4, size: 2.0,
+    shape: 'fish', colors: ['#c4ccd6', '#f2f5f8', '#8a96a3'], extras: ['sword'], desc: 'The unicorn of the sea. Smaller than advertised.' },
 
   // ---------------- Rocky Coast ----------------
   { id: 'pebblefish', name: 'Pebblefish', island: 'rocky', rarity: 'common', kg: [1, 4], value: 45, strength: 0.5, size: 0.5,
@@ -70,6 +88,13 @@ export const FISH = [
   { id: 'boulder_chonk', name: 'Boulder Chonk', island: 'rocky', rarity: 'legendary', kg: [150, 500], value: 13000, strength: 3.3, size: 4.4,
     shape: 'chonk', colors: ['#8a8278', '#cfc7bb', '#5e574e'], extras: ['barnacles'], desc: 'Mostly rock. Partly chonk. Entirely heavy.' },
 
+  { id: 'gravel_ray', name: 'Gravel Ray', island: 'rocky', rarity: 'common', kg: [2, 8], value: 60, strength: 0.6, size: 1.1,
+    shape: 'ray', colors: ['#8c8a84', '#cfcbc2', '#5e5c57'], desc: 'Camouflaged as the floor. Steps on you back.' },
+  { id: 'hermit_karen', name: 'Hermit Karen', island: 'rocky', rarity: 'uncommon', kg: [1, 4], value: 130, strength: 0.8, size: 0.7,
+    shape: 'crab', colors: ['#ff9ab0', '#ffd6df', '#d9607a'], extras: ['shell'], desc: 'Would like to speak to the manager of the ocean.' },
+  { id: 'swordfish_steve', name: 'Swordfish Steve', island: 'rocky', rarity: 'rare', kg: [15, 60], value: 820, strength: 1.7, size: 2.2,
+    shape: 'fish', colors: ['#4a6fa5', '#dce6f2', '#2e4a73'], extras: ['sword'], desc: 'Fences professionally. Has a podcast about it.' },
+
   // ---------------- Deep Ocean ----------------
   { id: 'lamp_larry', name: 'Lamp Larry', island: 'deep', rarity: 'common', kg: [3, 10], value: 210, strength: 0.9, size: 0.8,
     shape: 'angler', colors: ['#3d3a5c', '#5f5a8a', '#2a2840'], desc: 'Leaves the light on for you.' },
@@ -83,6 +108,14 @@ export const FISH = [
     shape: 'octopus', colors: ['#c43d5a', '#ff9fb3', '#7a1f33'], desc: 'Just a baby! Do not meet its mother.' },
   { id: 'mimic_octopus_deep', name: 'Mimic Octopus', island: 'deep', rarity: 'rare', kg: [4, 12], value: 1100, strength: 1.5, size: 1.0,
     shape: 'octopus', colors: ['#3fa58f', '#a8f0df', '#1f6b5a'], mimic: true, dexId: 'mimic_octopus', desc: 'Even deeper. Even sneakier.' },
+  { id: 'void_jelly', name: 'Void Jelly', island: 'deep', rarity: 'common', kg: [2, 6], value: 230, strength: 0.8, size: 0.9,
+    shape: 'jelly', colors: ['#5a2f9a', '#b98cff', '#3a1a6b'], desc: 'Stared into the abyss. The abyss wobbled back.' },
+  { id: 'gulper_greg', name: 'Gulper Greg', island: 'deep', rarity: 'uncommon', kg: [8, 25], value: 480, strength: 1.2, size: 1.8,
+    shape: 'eel', colors: ['#2a2a3a', '#5a5a7a', '#141420'], extras: ['bigmouth'], desc: 'Mouth: enormous. Brain: tiny. Vibes: immaculate.' },
+  { id: 'disco_ray', name: 'Disco Ray', island: 'deep', rarity: 'rare', kg: [5, 20], value: 1350, strength: 1.5, size: 1.6,
+    shape: 'ray', colors: ['#2b1f4a', '#ff6bd6', '#6bf0ff'], extras: ['disco'], desc: 'Glows in 16 colors. Only dances on Fridays.' },
+  { id: 'abyssal_swordfish', name: 'Abyssal Swordfish', island: 'deep', rarity: 'epic', kg: [40, 120], value: 4600, strength: 2.4, size: 2.8,
+    shape: 'fish', colors: ['#1f2f4a', '#6f86a8', '#0f1a2e'], extras: ['sword'], desc: 'Fences in total darkness. Has never lost. Has never seen.' },
   { id: 'mega_chonk', name: 'MEGA CHONK', island: 'deep', rarity: 'legendary', kg: [500, 2000], value: 42000, strength: 3.9, size: 6.5,
     shape: 'chonk', colors: ['#4a6b8a', '#c9d9e6', '#2e4a63'], extras: ['crown'], desc: 'The final boss of snacking. Legends say it ate a submarine.' },
 ];
@@ -161,7 +194,7 @@ export const GEAR = {
       { id: 'flipflops', name: 'Speedy Flip-Flops', price: 350, desc: '+40% move speed. Slap slap slap.' },
       { id: 'bitebell', name: 'Bite Bell', price: 650, desc: 'Rings on a bite and gives you 60% more time to hook.' },
       { id: 'sonar', name: 'Sonar Hat', price: 2200, desc: 'See rarity glows over fish swimming nearby.' },
-      { id: 'petbowl', name: 'Pet Fishbowl XL', price: 3000, desc: 'Keep up to 6 pets instead of 3.' },
+      { id: 'petbowl', name: 'Giant Fish Tank', price: 3000, desc: 'Your fish tank holds 10 fish instead of 4.' },
     ],
   },
 };
