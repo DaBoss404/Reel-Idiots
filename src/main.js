@@ -62,4 +62,9 @@ $('ljoin').onclick = async () => {
     busy(false);
   }
 };
+$('ldelete').onclick = () => {
+  if (!confirm('Delete ALL your progress on this device?\n\nThis wipes your fish, tank, gear, and the team wallet / islands / fishdex saved here. This cannot be undone!')) return;
+  for (const k of Object.keys(localStorage)) if (k.startsWith('reelidiots_')) localStorage.removeItem(k);
+  location.reload();
+};
 $('lcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ljoin').click(); });

@@ -179,3 +179,5 @@ th { background: #2a6bd1; color: #fff; }
 #chomp div { font-size: 120px; font-weight: 700; color: #fff; -webkit-text-stroke: 4px #300; transform: rotate(-6deg); }
 #chomp small { font-size: 24px; }
 .cheatrow { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.lbtns > button.danger { background: #ffe1e1; color: #c62828; font-size: 15px; padding: 8px; }
