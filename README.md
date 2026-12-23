@@ -21,6 +21,13 @@ A goofy online **co-op 3D first-person fishing game** for 2–4 players, playabl
 | **T** | Chat |
 | Space / Shift | Jump / run |
 
+**📱 Mobile mode** turns on automatically on phones and tablets (toggle it in the main menu, or add `?mobile=1` to the URL):
+left thumb anywhere on the left side = joystick (push all the way to run), drag the right side to look,
+hold the big 🎣 button to charge a cast and tap it to hook. While reeling, tap anywhere on the screen for the click
+challenges (hold for the zone one) and on-screen arrows pop up for the combo and darting challenges. The ✋ button
+appears next to shops, birds, the ferry and the tank; the top buttons open your bag, Fishdex, leaderboard, show off and chat.
+Type `2012` into chat to open the cheat menu on mobile.
+
 ## Features
 
 - **Challenge-based reeling** – every stage of a fight is a random mini-challenge. Clear it and the fish comes closer; mess up and you lose a try. Bigger fish need more stages, give fewer tries and are harder. Better rods give more tries, better reels give more time.

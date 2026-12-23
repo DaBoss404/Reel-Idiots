@@ -26,11 +26,13 @@ export class UI {
       e.stopPropagation();
       if (e.key === 'Enter') {
         const v = e.target.value.trim();
+        if (v === '2012') { e.target.value = ''; this.closeChat(); this.g.openCheats(); return; }
         if (v) this.g.net.toHost({ t: 'chat', text: v });
         e.target.value = '';
         this.closeChat();
       } else if (e.key === 'Escape') this.closeChat();
     });
+    $('chatin').addEventListener('blur', () => setTimeout(() => { if (this.chatOpen && this.g.mobile) this.closeChat(); }, 50));
     $('lockmsg').addEventListener('click', () => this.g.canvas.click());
     this.lockChanged(false);
   }
@@ -81,6 +83,12 @@ export class UI {
       bite: '<b class="big">CLICK NOW!</b>',
       reel: 'Beat each challenge to reel the fish closer · Mess up and you lose a try ❤️',
     };
+    if (this.g.mobile) Object.assign(map, {
+      idle: 'Hold <b>🎣</b> to charge a cast · Left thumb moves · Drag right side to look',
+      water: 'Waiting for a bite... watch the bobber! (Tap 🎣 to reel in)',
+      bite: '<b class="big">TAP NOW!</b>',
+      reel: 'Tap anywhere for click challenges · use the arrows for combos',
+    });
     const h = this.g.pendingCatch ? '' : (map[s] ?? '');
     const el = $('hint');
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
@@ -121,7 +129,10 @@ export class UI {
     const hearts = '❤️'.repeat(c.lives) + '🖤'.repeat(Math.max(0, c.maxLives - c.lives));
     const pips = Array.from({ length: c.stages }, (_, i) => `<span class="${i < c.stage ? 'done' : i === c.stage ? 'cur' : ''}"></span>`).join('');
     let body;
-    if (c.ch) body = `<div class="ch-title">${c.ch.title}</div>${c.ch.html()}`;
+    if (c.ch) {
+      const t = !this.g.mobile ? c.ch.title : c.ch.title.replace('Click or Space', 'Tap').replace('Hold click', 'Hold your finger down').replace('Click', 'Tap').replace('Type the combo! (WASD or arrow keys)', 'Tap the combo with the arrows!').replace('Press the', 'Tap the');
+      body = `<div class="ch-title">${t}</div>${c.ch.html()}`;
+    }
     else body = `<div class="ch-msg ${c.msg.startsWith('The fish') ? 'bad' : ''}">${esc(c.msg)}</div>`;
     el.className = c.shake > 0 ? 'shake' : '';
     el.innerHTML = `

@@ -6,6 +6,7 @@ import { buildFish, animateFish, buildPlayer, nameTag, toon, mesh, SPH, CYL } fr
 import { sfx, initAudio } from './audio.js';
 import { UI } from './ui.js';
 import { makeChallenge } from './reel.js';
+import { TouchControls, mobilePref } from './touch.js';
 
 const PROFILE_KEY = 'reelidiots_profile_v1';
 const EYE = 1.6;
@@ -41,12 +42,14 @@ export class Game {
     this.show = null;
     this.reqId = 1;
     this.pending = new Map();
+    this.mobile = mobilePref();
     this.ui = new UI(this);
 
     this.initRenderer();
     this.world = new World(this.scene);
     this.initPlayer();
     this.initInput();
+    if (this.mobile) this.touch = new TouchControls(this);
     for (const [id, p] of Object.entries(welcome.players)) if (id !== this.myId) this.addRemote(id, p.name, p.color, p.s);
 
     net.onMessage = (m) => this.onMessage(m);
@@ -64,7 +67,7 @@ export class Game {
   // ------------------------------------------------------------------ setup
   initRenderer() {
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    r.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    r.setPixelRatio(Math.min(mobilePref() ? 1.5 : 2, window.devicePixelRatio));
     r.setSize(window.innerWidth, window.innerHeight);
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -80,7 +83,7 @@ export class Game {
     this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff3d6', 2.2);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(mobilePref() ? 1024 : 2048, mobilePref() ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
     sun.shadow.bias = -0.0008;
     this.scene.add(sun, sun.target);
@@ -196,6 +199,7 @@ export class Game {
   // ------------------------------------------------------------------ input
   initInput() {
     const c = this.canvas;
+    if (this.mobile) c.requestPointerLock = () => {};
     c.addEventListener('click', () => { initAudio(); if (!this.ui.menuOpen() && !this.locked()) c.requestPointerLock?.(); });
     document.addEventListener('pointerlockchange', () => this.ui.lockChanged(this.locked()));
     document.addEventListener('mousemove', (e) => {
@@ -221,27 +225,33 @@ export class Game {
       this.keys[k] = true;
       initAudio();
       if (e.repeat) return;
-      if (this.cast.s === 'reel') { if (k === ' ') e.preventDefault(); this.reelInput('key', k); return; }
-      if (this.pendingCatch) {
-        if (k === 'e') return this.resolveCatch('keep');
-        if (k === 'q') return this.resolveCatch('release');
-        if (k === 'g') return this.resolveCatch('pet');
-      }
-      if (k === 'e') { const it = this.nearInteract(); if (it) this.ui.open(it.type); }
-      else if (k === 'i') this.ui.toggle('inv');
-      else if (k === 'j') this.ui.toggle('dex');
-      else if (k === 'f') this.showOff();
-      else if (k === 't' || k === 'enter') { e.preventDefault(); this.ui.openChat(); }
-      else if (k === 'escape') this.ui.closeAll();
-      if (/^[0-9]$/.test(k)) {
-        this.codeBuf = ((this.codeBuf || '') + k).slice(-4);
-        if (this.codeBuf === '2012') { this.codeBuf = ''; sfx.legendary(); this.ui.open('cheats'); }
-      }
+      if (this.cast.s === 'reel' && k === ' ') e.preventDefault();
+      if (k === 't' || k === 'enter') e.preventDefault();
+      this.handleKey(k);
     });
     window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
     window.addEventListener('blur', () => { this.keys = {}; this.mouseDown = false; });
   }
-  locked() { return document.pointerLockElement === this.canvas || window.__nolock; }
+  handleKey(k) {
+    if (this.cast.s === 'reel') { this.reelInput('key', k); return; }
+    if (this.pendingCatch) {
+      if (k === 'e') return this.resolveCatch('keep');
+      if (k === 'q') return this.resolveCatch('release');
+      if (k === 'g') return this.resolveCatch('pet');
+    }
+    if (k === 'e') { const it = this.nearInteract(); if (it) this.ui.open(it.type); }
+    else if (k === 'i') this.ui.toggle('inv');
+    else if (k === 'j') this.ui.toggle('dex');
+    else if (k === 'f') this.showOff();
+    else if (k === 't' || k === 'enter') this.ui.openChat();
+    else if (k === 'escape') this.ui.closeAll();
+    if (/^[0-9]$/.test(k)) {
+      this.codeBuf = ((this.codeBuf || '') + k).slice(-4);
+      if (this.codeBuf === '2012') this.openCheats();
+    }
+  }
+  openCheats() { this.codeBuf = ''; sfx.legendary(); this.ui.open('cheats'); }
+  locked() { return this.mobile || document.pointerLockElement === this.canvas || window.__nolock; }
 
   // ------------------------------------------------------------------ gear
   gear(cat) { return GEAR_BY_ID[this.profile.eq[cat]]; }
@@ -613,7 +623,12 @@ export class Game {
       if (k['s'] || k['arrowdown']) mv.sub(f);
       if (!reeling) { if (k['d'] || k['arrowright']) mv.add(r); if (k['a'] || k['arrowleft']) mv.sub(r); }
     }
-    if (mv.lengthSq() > 0) mv.normalize().multiplyScalar(speed);
+    const joy = this.touch?.joy;
+    if (!frozen && !reeling && joy && (joy.x || joy.y)) {
+      // analog stick: push it all the way to run
+      const m = Math.min(1, Math.hypot(joy.x, joy.y));
+      mv.copy(f).multiplyScalar(-joy.y).addScaledVector(r, joy.x).normalize().multiplyScalar(speed * m * (m > 0.92 ? 1.35 : 1));
+    } else if (mv.lengthSq() > 0) mv.normalize().multiplyScalar(speed);
     const accel = this.onGround ? 14 : 4;
     this.vel.x += (mv.x - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (mv.z - this.vel.z) * Math.min(1, accel * dt);
@@ -1013,7 +1028,8 @@ export class Game {
 
 
     const it = this.nearInteract();
-    this.ui.prompt(it && !this.ui.menuOpen() && !this.pendingCatch ? `[E] ${it.label}` : null);
+    this.ui.prompt(it && !this.ui.menuOpen() && !this.pendingCatch && !this.mobile ? `[E] ${it.label}` : null);
+    this.touch?.update();
     this.ui.hint(this.cast.s);
     this.renderer.render(this.scene, this.camera);
   }

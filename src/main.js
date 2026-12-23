@@ -2,6 +2,7 @@ import './style.css';
 import { Net } from './net.js';
 import { Game, loadProfile } from './game.js';
 import { initAudio } from './audio.js';
+import { mobilePref, setMobilePref } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#ff6b6b', '#4fb3ff', '#ffd23f', '#6ee07a', '#c86bff', '#ff9a2f', '#ff6bd6', '#3fe0d0'];
@@ -17,6 +18,9 @@ function drawColors() {
 drawColors();
 $('lcolors').addEventListener('click', (e) => { const c = e.target.dataset.c; if (c) { profile.color = c; drawColors(); } });
 
+$('lmobile').checked = mobilePref();
+$('lmobile').onchange = (e) => setMobilePref(e.target.checked);
+
 const q = new URLSearchParams(location.search);
 if (q.get('join')) $('lcode').value = q.get('join').toUpperCase();
 
@@ -31,6 +35,10 @@ function prof() {
 
 function start(net, welcome) {
   $('lobby').remove();
+  if (mobilePref()) {
+    // go fullscreen + landscape where the browser allows it (Android); iOS just ignores this
+    document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  }
   new Game(net, welcome, profile);
 }
 
